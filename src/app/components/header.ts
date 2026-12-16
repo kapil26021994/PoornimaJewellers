@@ -32,15 +32,15 @@ type SearchScope = 'all' | 'inventory' | 'customers' | 'sales';
             }
             <span class="flex items-center font-medium tabular-nums">
               <span class="material-icons text-amber-400 mr-0.5" [style.fontSize.px]="12">trending_up</span>
-              22K: <strong class="ml-1 text-white">₹{{ settings().goldRate22k | number:'1.0-0' }}/g</strong>
+              22K: <strong class="ml-1 text-white">₹{{ settings().goldRate22k | number:'1.0-0' }}/10g</strong>
             </span>
             <span class="flex items-center font-medium tabular-nums">
               <span class="material-icons text-amber-400 mr-0.5" [style.fontSize.px]="12">bolt</span>
-              24K: <strong class="ml-1 text-white">₹{{ settings().goldRate24k | number:'1.0-0' }}/g</strong>
+              24K: <strong class="ml-1 text-white">₹{{ settings().goldRate24k | number:'1.0-0' }}/10g</strong>
             </span>
             <span class="flex items-center font-medium tabular-nums">
               <span class="material-icons text-slate-300 mr-0.5" [style.fontSize.px]="12">filter_vintage</span>
-              Silver: <strong class="ml-1 text-white">₹{{ settings().silverRate | number:'1.0-2' }}/g</strong>
+              Silver: <strong class="ml-1 text-white">₹{{ settings().silverRate | number:'1.0-2' }}/10g</strong>
             </span>
           </div>
 
@@ -63,7 +63,7 @@ type SearchScope = 'all' | 'inventory' | 'customers' | 'sales';
       <!-- App Bar Content -->
       <div class="max-w-4xl lg:max-w-7xl mx-auto px-3 lg:px-6 py-1.5 lg:py-2 flex items-center justify-between gap-2">
         <div class="flex items-center space-x-2.5 min-w-0 shrink-0">
-          <div class="w-8 h-8 lg:w-9 lg:h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-400 flex items-center justify-center shadow-md shadow-amber-500/25 text-neutral-950 font-bold shrink-0">
+          <div class="w-8 h-8 lg:w-9 lg:h-9 rounded-xl bg-[#7a1f2b] flex items-center justify-center shadow-md shadow-black/20 text-white font-display font-bold shrink-0">
             <span class="material-icons text-lg lg:text-xl">diamond</span>
           </div>
           <div class="min-w-0">

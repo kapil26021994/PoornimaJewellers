@@ -1,5 +1,6 @@
-import { Component, output } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-more',
@@ -16,7 +17,7 @@ import { CommonModule } from '@angular/common';
 
 
         <!-- Digital Product Catalog -->
-        <button (click)="selectSubView.emit('catalog')" type="button" class="bg-neutral-900 text-white p-5 rounded-2xl border border-amber-500/35 hover:border-amber-400 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2 shadow-sm">
+        <button (click)="navigateTo('catalog')" type="button" class="bg-neutral-900 text-white p-5 rounded-2xl border border-amber-500/35 hover:border-amber-400 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2 shadow-sm">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-500 text-neutral-950 flex items-center justify-center group-hover:scale-110 transition">
               <span class="material-icons text-2xl">menu_book</span>
@@ -30,7 +31,7 @@ import { CommonModule } from '@angular/common';
         </button>
 
         <!-- Girwa (गिरवी बही-खाता) / Gold & Silver Pawn Ledger -->
-        <button (click)="selectSubView.emit('girwa')" type="button" class="bg-amber-500/10 hover:bg-amber-500/15 text-neutral-950 p-5 rounded-2xl border-2 border-amber-500/40 hover:border-amber-500 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2 shadow-sm">
+        <button (click)="navigateTo('girwa')" type="button" class="bg-amber-500/10 hover:bg-amber-500/15 text-neutral-950 p-5 rounded-2xl border-2 border-amber-500/40 hover:border-amber-500 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2 shadow-sm">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-500 text-neutral-950 flex items-center justify-center group-hover:scale-110 transition shadow-md shadow-amber-500/25">
               <span class="material-icons text-2xl">account_balance_wallet</span>
@@ -47,7 +48,7 @@ import { CommonModule } from '@angular/common';
         </button>
 
         <!-- Purchases -->
-        <button (click)="selectSubView.emit('purchases')" type="button" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
+        <button (click)="navigateTo('purchases')" type="button" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
               <span class="material-icons text-2xl">local_shipping</span>
@@ -61,7 +62,7 @@ import { CommonModule } from '@angular/common';
         </button>
 
         <!-- Suppliers -->
-        <button (click)="selectSubView.emit('suppliers')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
+        <button (click)="navigateTo('suppliers')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
               <span class="material-icons text-2xl">factory</span>
@@ -75,7 +76,7 @@ import { CommonModule } from '@angular/common';
         </button>
 
         <!-- Expenses -->
-        <button (click)="selectSubView.emit('expenses')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
+        <button (click)="navigateTo('expenses')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
               <span class="material-icons text-2xl">receipt</span>
@@ -89,7 +90,7 @@ import { CommonModule } from '@angular/common';
         </button>
 
         <!-- Reports -->
-        <button (click)="selectSubView.emit('reports')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
+        <button (click)="navigateTo('reports')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
               <span class="material-icons text-2xl">bar_chart</span>
@@ -103,7 +104,7 @@ import { CommonModule } from '@angular/common';
         </button>
 
         <!-- Settings -->
-        <button (click)="selectSubView.emit('settings')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2">
+        <button (click)="navigateTo('settings')" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2">
           <div class="flex items-center space-x-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
               <span class="material-icons text-2xl">settings</span>
@@ -120,5 +121,9 @@ import { CommonModule } from '@angular/common';
   `
 })
 export class More {
-  readonly selectSubView = output<string>();
+  private readonly router = inject(Router);
+
+  navigateTo(route: string) {
+    void this.router.navigate([route], { queryParams: { from: 'more' } });
+  }
 }

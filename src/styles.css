@@ -1,10 +1,11 @@
 /* You can add global styles to this file, and also import other style files */
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&family=JetBrains+Mono:wght@400;600&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", "DM Sans", sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -18,8 +19,8 @@ app-root {
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  background-color: #171717;
-  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: #FFFFFF;
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
 }
 
 app-root {
@@ -121,6 +122,25 @@ header {
 
 .animate-float-slow {
   animation: floatSlow 4s ease-in-out infinite;
+}
+
+.animate-slide-up-7 {
+  animation: slideUpFade 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+  opacity: 0;
+}
+
+.dashboard-feature-card {
+  box-shadow: 0 1px 2px rgba(23, 23, 23, 0.04);
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms ease,
+    border-color 300ms ease,
+    background-color 300ms ease;
+}
+
+.dashboard-feature-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: 0 12px 24px rgba(23, 23, 23, 0.10);
 }
 
 .native-sheet {
@@ -409,76 +429,76 @@ html[data-theme="gold-luxury"] .bg-amber-500.text-neutral-950 {
 }
 
 /* ============================================================================
-   ROYAL BLUE & WHITE THEME (Crisp White Cards & Sapphire Blue Accents)
+   PURE WHITE & HERITAGE ACCENT THEME
    ============================================================================ */
 html[data-theme="blue-white"],
 html[data-theme="blue-white"] body {
-  background-color: #eff6ff;
+  background-color: #FFFFFF;
   color-scheme: light;
 }
 
 html[data-theme="blue-white"] .bg-neutral-100 {
-  background-color: #eff6ff;
+  background-color: #FFFFFF;
 }
 
 html[data-theme="blue-white"] .bg-white {
-  background-color: #ffffff;
+  background-color: #FFFFFF;
 }
 
 html[data-theme="blue-white"] .bg-neutral-50,
 html[data-theme="blue-white"] .bg-neutral-50\/50 {
-  background-color: #f8fbff;
+  background-color: #FFFFFF;
 }
 
 html[data-theme="blue-white"] .bg-neutral-900,
 html[data-theme="blue-white"] .bg-neutral-900\/95 {
-  background-color: #1e3a8a;
+  background-color: #242220;
 }
 
 html[data-theme="blue-white"] .bg-neutral-900\/90,
 html[data-theme="blue-white"] .bg-neutral-900\/85,
 html[data-theme="blue-white"] .bg-neutral-900\/80,
 html[data-theme="blue-white"] .bg-neutral-900\/75 {
-  background-color: rgba(30, 58, 138, 0.9);
+  background-color: rgba(36, 34, 32, 0.94);
 }
 
 html[data-theme="blue-white"] .bg-neutral-800 {
-  background-color: #1d4ed8;
+  background-color: #315c45;
 }
 
 html[data-theme="blue-white"] header {
-  background-color: #1e3a8a;
-  border-bottom-color: rgba(147, 197, 253, 0.35);
+  background-color: #242220;
+  border-bottom-color: rgba(122, 31, 43, 0.55);
 }
 
 html[data-theme="blue-white"] nav {
-  background-color: rgba(30, 58, 138, 0.96);
-  border-top-color: rgba(147, 197, 253, 0.35);
+  background-color: rgba(36, 34, 32, 0.96);
+  border-top-color: rgba(122, 31, 43, 0.55);
 }
 
 html[data-theme="blue-white"] .border-neutral-200,
 html[data-theme="blue-white"] .border-neutral-100 {
-  border-color: #dbeafe;
+  border-color: #E7E5E4;
 }
 
 html[data-theme="blue-white"] .border-neutral-300,
 html[data-theme="blue-white"] .border-neutral-700 {
-  border-color: #93c5fd;
+  border-color: #D6D3D1;
 }
 
 html[data-theme="blue-white"] .divide-neutral-100 > :not(:last-child) {
-  border-color: #dbeafe;
+  border-color: #E7E5E4;
 }
 
 html[data-theme="blue-white"] .bg-amber-500,
 html[data-theme="blue-white"] .bg-amber-600 {
-  background-color: #2563eb;
+  background-color: #7a1f2b;
   color: #ffffff;
 }
 
 html[data-theme="blue-white"] .hover\:bg-amber-400:hover,
 html[data-theme="blue-white"] .hover\:bg-amber-700:hover {
-  background-color: #1d4ed8;
+  background-color: #621824;
 }
 
 html[data-theme="blue-white"] .bg-amber-500 .text-neutral-950,
@@ -494,15 +514,15 @@ html[data-theme="blue-white"] .bg-amber-500\/15 {
 
 html[data-theme="blue-white"] .bg-amber-50,
 html[data-theme="blue-white"] .bg-amber-50\/70 {
-  background-color: #eff6ff;
+  background-color: #F8FAF8;
 }
 
 html[data-theme="blue-white"] .bg-amber-100 {
-  background-color: #dbeafe;
+  background-color: #F8E9EB;
 }
 
 html[data-theme="blue-white"] .border-amber-500 {
-  border-color: #2563eb;
+  border-color: #7a1f2b;
 }
 
 html[data-theme="blue-white"] .border-amber-200,
@@ -511,41 +531,37 @@ html[data-theme="blue-white"] .border-amber-200\/70,
 html[data-theme="blue-white"] .border-amber-500\/20,
 html[data-theme="blue-white"] .border-amber-500\/30,
 html[data-theme="blue-white"] .border-amber-400\/50 {
-  border-color: rgba(59, 130, 246, 0.4);
+  border-color: rgba(122, 31, 43, 0.42);
 }
 
 html[data-theme="blue-white"] .text-amber-600,
 html[data-theme="blue-white"] .text-amber-700,
 html[data-theme="blue-white"] .text-amber-800,
 html[data-theme="blue-white"] .text-amber-900 {
-  color: #1d4ed8;
+  color: #7a1f2b;
 }
 
 html[data-theme="blue-white"] .text-amber-400,
 html[data-theme="blue-white"] .text-amber-300,
 html[data-theme="blue-white"] .text-amber-200,
 html[data-theme="blue-white"] .text-amber-200\/80 {
-  color: #e0f2fe;
+  color: #F8E9EB;
 }
 
 html[data-theme="blue-white"] header .text-neutral-400,
 html[data-theme="blue-white"] nav .text-neutral-400 {
-  color: #bfdbfe;
-}
-
-html[data-theme="blue-white"] .from-amber-600 {
-  --tw-gradient-from: #2563eb;
-}
-
-html[data-theme="blue-white"] .to-amber-400 {
-  --tw-gradient-to: #60a5fa;
+  color: #D6D3D1;
 }
 
 html[data-theme="blue-white"] header .text-neutral-950 {
   color: #ffffff;
 }
 
-/* Keep Tax Invoice printable cleanly on white paper */
+#bulk-sales-print-root {
+  display: none;
+}
+
+/* Keep invoices printable cleanly on white paper */
 @media print {
   html,
   body {
@@ -554,12 +570,46 @@ html[data-theme="blue-white"] header .text-neutral-950 {
     overflow: visible;
   }
 
+  app-root {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  app-root > div {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  app-root main {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .sales-page-shell {
+    position: static !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
   body * {
     visibility: hidden !important;
   }
 
   #invoice-modal-root,
   #invoice-modal-root * {
+    visibility: visible !important;
+  }
+
+  #bulk-sales-print-root,
+  #bulk-sales-print-root * {
     visibility: visible !important;
   }
 
@@ -574,6 +624,28 @@ html[data-theme="blue-white"] header .text-neutral-950 {
     padding: 0 !important;
     background: #ffffff !important;
     backdrop-filter: none !important;
+  }
+
+  #bulk-sales-print-root {
+    display: block !important;
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  .bulk-invoice-page {
+    display: block !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .bulk-invoice-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 
   #invoice-modal-root .invoice-modal-actions {
@@ -599,7 +671,7 @@ html[data-theme="blue-white"] header .text-neutral-950 {
     background: #ffffff !important;
   }
 
-  #invoice-print-area {
+  .invoice-print-area {
     width: 100% !important;
     max-width: none !important;
     border: 0 !important;
@@ -609,15 +681,15 @@ html[data-theme="blue-white"] header .text-neutral-950 {
     print-color-adjust: exact;
   }
 
-  #invoice-modal-root .overflow-x-auto {
+  .invoice-print-area .overflow-x-auto {
     overflow: visible !important;
   }
 
-  #invoice-print-area table {
+  .invoice-print-area table {
     min-width: 0 !important;
   }
 
-  #invoice-print-area tr {
+  .invoice-print-area tr {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -645,4 +717,16 @@ textarea {
   padding-right: 0.625rem !important;
   font-size: 0.75rem !important;
   line-height: 1rem !important;
+}
+
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  app-root main {
+    overscroll-behavior-y: none !important;
+  }
 }

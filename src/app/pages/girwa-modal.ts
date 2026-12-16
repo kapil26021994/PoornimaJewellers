@@ -531,14 +531,14 @@ export class GirwaModal implements OnInit {
     const netWeight = Number(group.get('netWeight')?.value || 0);
     const settings = this.service.settings();
 
-    let ratePerGram = settings.goldRate22k;
-    if (metal === '24K Gold') ratePerGram = settings.goldRate24k;
-    else if (metal === '22K Gold') ratePerGram = settings.goldRate22k;
-    else if (metal === '18K Gold') ratePerGram = Math.round(settings.goldRate22k * 0.82);
-    else if (metal === '14K Gold') ratePerGram = Math.round(settings.goldRate22k * 0.64);
-    else if (metal === '925 Silver') ratePerGram = Math.round(settings.silverRate * 0.925);
-    else if (metal === 'Pure Silver') ratePerGram = settings.silverRate;
-    else if (metal === 'Platinum') ratePerGram = Math.round(settings.goldRate22k * 0.55);
+    let ratePerGram = settings.goldRate22k / 10;
+    if (metal === '24K Gold') ratePerGram = settings.goldRate24k / 10;
+    else if (metal === '22K Gold') ratePerGram = settings.goldRate22k / 10;
+    else if (metal === '18K Gold') ratePerGram = Math.round(settings.goldRate22k / 10 * 0.82);
+    else if (metal === '14K Gold') ratePerGram = Math.round(settings.goldRate22k / 10 * 0.64);
+    else if (metal === '925 Silver') ratePerGram = Math.round(settings.silverRate / 10 * 0.925);
+    else if (metal === 'Pure Silver') ratePerGram = settings.silverRate / 10;
+    else if (metal === 'Platinum') ratePerGram = Math.round(settings.goldRate22k / 10 * 0.55);
     else if (metal === 'Brass/Alloy') ratePerGram = 100;
 
     const estimated = Math.round(netWeight * ratePerGram);

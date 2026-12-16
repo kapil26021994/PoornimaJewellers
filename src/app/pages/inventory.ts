@@ -7,11 +7,16 @@ import { BulkMakingModal } from './bulk-making-modal';
 import { WhatsappShareModal } from './whatsapp-share-modal';
 import { ProductVideoModal } from './product-video-modal';
 import { Product } from '../models/jewellery.model';
+import { TablePagination } from '../components/table-pagination';
+import { paginateItems } from '../utils/table';
+
+type ProductSortColumn = 'product' | 'category' | 'netWeight' | 'makingCharges' | 'sellingPrice' | 'quantity';
+type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [CommonModule, ProductModal, ScannerModal, BulkMakingModal, WhatsappShareModal, ProductVideoModal],
+  imports: [CommonModule, ProductModal, ScannerModal, BulkMakingModal, WhatsappShareModal, ProductVideoModal, TablePagination],
   template: `
     <div class="space-y-3 lg:space-y-2.5 pb-28 lg:pb-6 relative">
       <!-- Contextual Bulk Selection Bar -->
@@ -24,7 +29,7 @@ import { Product } from '../models/jewellery.model';
             </button>
             <div>
               <div class="text-sm font-bold text-white">{{ selectedCount() }} Selected</div>
-              <div class="text-[10px] text-amber-300">Tap items to toggle selection</div>
+              <div class="text-[10px] text-amber-300">Select products with their checkboxes</div>
             </div>
           </div>
 
@@ -43,11 +48,11 @@ import { Product } from '../models/jewellery.model';
         <div class="flex items-center space-x-1.5">
           <div class="flex flex-1 min-w-0 items-center gap-2 rounded-xl bg-neutral-50 border border-neutral-200 px-3 focus-within:border-amber-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-500/20 transition">
             <span class="material-icons text-base leading-none text-neutral-400 shrink-0 pointer-events-none">search</span>
-            <input type="text" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)"
+            <input type="text" [value]="searchQuery()" (input)="onSearchQueryInput($event)"
               placeholder="Search name, code..."
               class="flex-1 min-w-0 py-2 bg-transparent border-0 text-xs outline-none focus:ring-0">
             @if (searchQuery()) {
-              <button (click)="searchQuery.set('')" type="button"
+              <button (click)="clearSearch()" type="button"
                 class="text-neutral-400 hover:text-neutral-700 cursor-pointer shrink-0" title="Clear Search">
                 <span class="material-icons text-sm leading-none">close</span>
               </button>
@@ -63,7 +68,7 @@ import { Product } from '../models/jewellery.model';
 
           <button (click)="toggleSelectionMode()" type="button"
             [class]="selectionMode() ? 'bg-amber-500 text-neutral-950 border-amber-500' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border-neutral-200'"
-            class="lg:hidden px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center space-x-1 transition cursor-pointer active:scale-95 shrink-0"
+            class="px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center space-x-1 transition cursor-pointer active:scale-95 shrink-0"
             title="Bulk Select Items">
             <span class="material-icons text-base">checklist</span>
             <span>{{ selectionMode() ? 'Done' : 'Select' }}</span>
@@ -188,17 +193,17 @@ import { Product } from '../models/jewellery.model';
                         class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer" />
                     </th>
                   }
-                  <th class="pl-3 pr-2 py-2">Product & SKU</th>
-                  <th class="px-2 py-2">Category / Purity</th>
-                  <th class="px-2 py-2 text-right">Weight</th>
-                  <th class="px-2 py-2 text-right">Making</th>
-                  <th class="px-2 py-2 text-right">Selling Price</th>
-                  <th class="px-2 py-2 text-center">Stock / Limit</th>
+                  <th class="pl-3 pr-2 py-2"><button type="button" (click)="toggleSort('product')" class="cursor-pointer">Product & SKU {{ sortIndicator('product') }}</button></th>
+                  <th class="px-2 py-2"><button type="button" (click)="toggleSort('category')" class="cursor-pointer">Category / Purity {{ sortIndicator('category') }}</button></th>
+                  <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('netWeight')" class="cursor-pointer">Weight {{ sortIndicator('netWeight') }}</button></th>
+                  <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('makingCharges')" class="cursor-pointer">Making {{ sortIndicator('makingCharges') }}</button></th>
+                  <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('sellingPrice')" class="cursor-pointer">Selling Price {{ sortIndicator('sellingPrice') }}</button></th>
+                  <th class="px-2 py-2 text-center"><button type="button" (click)="toggleSort('quantity')" class="cursor-pointer">Stock / Limit {{ sortIndicator('quantity') }}</button></th>
                   <th class="pl-2 pr-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-neutral-100 text-xs">
-                @for (prod of filteredProducts(); track prod.id) {
+                @for (prod of visibleProducts(); track prod.id) {
                   <tr [class]="getTableRowClass(prod)" class="transition-colors group">
                     @if (selectionMode()) {
                       <td class="pl-3 pr-1.5 py-1.5">
@@ -295,27 +300,24 @@ import { Product } from '../models/jewellery.model';
             </table>
           </div>
         </div>
+        <app-table-pagination
+          class="mt-2 hidden lg:block"
+          [page]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredProducts().length"
+          (pageChange)="currentPage.set($event)"
+          (pageSizeChange)="onPageSizeChange($event)" />
 
         <!-- Mobile & Tablet Card Grid (< 1024px) -->
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 lg:hidden">
-          @for (prod of filteredProducts(); track prod.id) {
+          @for (prod of visibleProducts(); track prod.id) {
             <div [class]="getCardContainerClass(prod)"
               class="rounded-2xl overflow-hidden shadow-xs border transition-all flex flex-col justify-between group relative">
-              
-              <!-- Full-card accessible selection overlay in bulk mode -->
-              @if (selectionMode()) {
-                <button (click)="toggleProductSelection(prod.id)" type="button"
-                  [attr.aria-label]="'Select ' + prod.name"
-                  [attr.aria-pressed]="isSelected(prod.id)"
-                  class="absolute inset-0 z-10 w-full h-full bg-transparent cursor-pointer focus:outline-none">
-                </button>
-              }
-
               <div>
                 <!-- Image Header with Badge & Checkbox / Three-Dot Menu -->
                 <div class="relative h-28 lg:h-36 w-full bg-neutral-100 overflow-hidden">
                   <img [src]="prod.image" [alt]="prod.name" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center block group-hover:scale-105 transition duration-500">
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-0 h-1/2 bg-black/45 pointer-events-none"></div>
                   
                   <div class="absolute top-1.5 left-1.5 flex flex-col items-start gap-1">
                     <span class="px-2 py-0.5 text-[8px] font-bold bg-neutral-900/90 backdrop-blur-md text-amber-300 rounded-full">
@@ -331,12 +333,12 @@ import { Product } from '../models/jewellery.model';
 
                   <!-- Selection Checkbox OR Three-Dot Menu Button -->
                   @if (selectionMode()) {
-                    <div class="absolute top-1.5 right-1.5 z-20 pointer-events-none">
-                      <div [class]="isSelected(prod.id) ? 'bg-amber-500 border-amber-400 text-neutral-950 scale-105' : 'bg-neutral-900/75 border-white/70 text-transparent'"
-                        class="w-6 h-6 rounded-full border-2 flex items-center justify-center shadow-md transition-all">
-                        <span class="material-icons text-[14px] font-bold">check</span>
-                      </div>
-                    </div>
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(prod.id)"
+                      (change)="toggleProductSelection(prod.id)"
+                      [attr.aria-label]="'Select ' + prod.name"
+                      class="absolute top-1.5 right-1.5 z-20 h-6 w-6 accent-amber-500 rounded-md border-2 border-white shadow-md cursor-pointer" />
                   } @else {
                     <div class="absolute top-1.5 right-1.5 z-20">
                       <button (click)="toggleMenu($event, prod.id)" class="w-7 h-7 rounded-full bg-neutral-900/80 hover:bg-neutral-900 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer active:scale-95 shadow-sm" type="button" title="Options">
@@ -365,6 +367,13 @@ import { Product } from '../models/jewellery.model';
                         </div>
                       }
                     </div>
+                    <app-table-pagination
+                      class="mt-2 block lg:hidden"
+                      [page]="currentPage()"
+                      [pageSize]="pageSize()"
+                      [totalItems]="filteredProducts().length"
+                      (pageChange)="currentPage.set($event)"
+                      (pageSizeChange)="onPageSizeChange($event)" />
                   }
 
                   <div class="absolute bottom-1.5 left-2 right-10 text-white">
@@ -560,6 +569,10 @@ export class Inventory {
   readonly activeMenuId = signal<string | null>(null);
 
   readonly onlyLowStock = signal<boolean>(false);
+  readonly sortColumn = signal<ProductSortColumn>('product');
+  readonly sortDirection = signal<SortDirection>('asc');
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(25);
   readonly isThresholdPanelOpen = signal<boolean>(false);
   readonly draftThreshold = signal<number>(this.service.settings().defaultLowStockThreshold);
 
@@ -574,18 +587,35 @@ export class Inventory {
   readonly filteredProducts = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();
     const lowOnly = this.onlyLowStock();
-    return this.service.products().filter(p => {
+    const filtered = this.service.products().filter(p => {
       if (lowOnly && !this.service.isLowStock(p)) return false;
-      if (!q) return true;
-      return (
+      const matchesSearch = !q || (
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         p.metalType.toLowerCase().includes(q) ||
         p.purity.toLowerCase().includes(q)
       );
+      return matchesSearch;
+    });
+
+    const column = this.sortColumn();
+    const direction = this.sortDirection();
+    return [...filtered].sort((a, b) => {
+      let result: number;
+      if (column === 'product') result = a.name.localeCompare(b.name) || a.code.localeCompare(b.code);
+      else if (column === 'category') result = `${a.category} ${a.metalType} ${a.purity}`.localeCompare(`${b.category} ${b.metalType} ${b.purity}`);
+      else if (column === 'netWeight') result = a.netWeight - b.netWeight;
+      else if (column === 'makingCharges') result = a.makingCharges - b.makingCharges;
+      else if (column === 'sellingPrice') result = a.sellingPrice - b.sellingPrice;
+      else result = a.quantity - b.quantity;
+      return direction === 'asc' ? result : -result;
     });
   });
+
+  readonly visibleProducts = computed(() =>
+    paginateItems(this.filteredProducts(), this.currentPage(), this.pageSize())
+  );
 
   getCardContainerClass(prod: Product): string {
     if (this.isSelected(prod.id)) {
@@ -609,6 +639,37 @@ export class Inventory {
 
   toggleLowStockFilter() {
     this.onlyLowStock.update(v => !v);
+    this.currentPage.set(1);
+  }
+
+  onSearchQueryInput(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement | null)?.value ?? '');
+    this.currentPage.set(1);
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.currentPage.set(1);
+  }
+
+  toggleSort(column: ProductSortColumn): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.update(direction => direction === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+    this.currentPage.set(1);
+  }
+
+  sortIndicator(column: ProductSortColumn): string {
+    if (this.sortColumn() !== column) return '';
+    return this.sortDirection() === 'asc' ? '↑' : '↓';
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.currentPage.set(1);
   }
 
   toggleThresholdPanel() {

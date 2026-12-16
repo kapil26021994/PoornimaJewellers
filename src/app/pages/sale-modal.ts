@@ -61,7 +61,7 @@ import { JewelleryService } from '../services/jewellery.service';
             <div class="flex items-center justify-between">
               <h4 class="font-bold text-neutral-900 text-xs sm:text-sm flex items-center space-x-1.5">
                 <span class="material-icons text-amber-600" [style.fontSize.px]="16">shopping_cart</span>
-                <span>Cart Items ({{ itemsArray.controls.length }})</span>
+                <span>Items ({{ itemsArray.controls.length }})</span>
               </h4>
               <button type="button" (click)="addItem()" class="bg-neutral-900 hover:bg-neutral-800 text-amber-300 px-3 py-1 rounded text-xs font-bold flex items-center space-x-1 transition cursor-pointer">
                 <span class="material-icons" [style.fontSize.px]="14">add</span>
@@ -72,7 +72,7 @@ import { JewelleryService } from '../services/jewellery.service';
             <!-- Vertical Scroll Container for Cart Items -->
             <div formArrayName="items" class="max-h-60 overflow-x-auto overflow-y-auto space-y-2 pr-1 scrollbar-thin">
               @for (itemCtrl of itemsArray.controls; track $index; let i = $index) {
-                <div [formGroupName]="i" class="bg-neutral-50 p-2 sm:p-3 rounded border border-neutral-200/90 min-w-[1060px] w-full space-y-2">
+                <div [formGroupName]="i" class="bg-neutral-50 p-2 sm:p-2 rounded border border-neutral-200/90 min-w-[1060px] w-full space-y-2">
                   <div class="grid items-start gap-2 text-xs" style="grid-template-columns: minmax(130px, 1.35fr) minmax(100px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr) minmax(56px, 0.55fr) repeat(4, minmax(100px, 1fr)) 36px;">
                   <div class="min-w-0">
                     <div class="mb-1">
@@ -89,7 +89,7 @@ import { JewelleryService } from '../services/jewellery.service';
 
                   <label class="block min-w-0 text-[10px] font-bold text-neutral-600 uppercase tracking-wide">
                     Purity
-                    <select formControlName="purity" class="w-full mt-1 px-2 py-1.5 rounded border border-neutral-300 focus:border-amber-500 text-xs text-neutral-900 bg-white font-normal">
+                    <select formControlName="purity" (change)="onPurityChange(i)" class="w-full mt-1 px-2 py-1.5 rounded border border-neutral-300 focus:border-amber-500 text-xs text-neutral-900 bg-white font-normal">
                       <option value="">Choose Purity</option>
                       <option value="22K Gold">22K Gold</option>
                       <option value="18K Gold">18K Gold</option>
@@ -130,12 +130,12 @@ import { JewelleryService } from '../services/jewellery.service';
 
                   <label class="block min-w-0 text-[10px] font-bold text-neutral-600 uppercase tracking-wide">
                     Making Charges
-                    <div class="mt-1 flex items-center gap-1">
+                    <div class="relative mt-1">
                       <input type="number" formControlName="makingChargePercent" (input)="recalculate()" min="0" step="0.1"
-                        class="w-full min-w-0 px-2 py-1.5 rounded border border-neutral-300 focus:border-amber-500 text-xs bg-white font-normal" title="Making Charges Percentage">
-                      <span class="text-xs text-neutral-500">%</span>
+                        class="w-full min-w-0 px-2 pr-7 py-1.5 rounded border border-neutral-300 focus:border-amber-500 text-xs bg-white font-normal" title="Making Charges Percentage">
+                      <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-neutral-500 pointer-events-none">%</span>
                     </div>
-                    <span class="block mt-0.5 text-[9px] normal-case text-neutral-500">₹{{ getMakingCharges(i) | number:'1.0-0' }}</span>
+                    <!-- <span class="block mt-0.5 text-[9px] normal-case text-neutral-500">{{ getMakingCharges(i) | number:'1.0-0' }}</span> -->
                   </label>
 
                   <label class="block min-w-0 text-[10px] font-bold text-amber-800 uppercase tracking-wide">
@@ -199,11 +199,11 @@ import { JewelleryService } from '../services/jewellery.service';
           </div>
 
           <!-- Payment and Bill Options -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="min-w-0">
               <label class="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider mb-0.5">
                 Payment Mode *
-                <select formControlName="paymentMode" class="w-full mt-0.5 px-3 py-2 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs text-neutral-900 bg-white font-normal">
+                <select formControlName="paymentMode" class="w-full mt-0.5 px-2 py-2 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs text-neutral-900 bg-white font-normal">
                   <option value="UPI">UPI (Google Pay / PhonePe / Paytm)</option>
                   <option value="Cash">Cash</option>
                   <option value="Card">Credit / Debit Card</option>
@@ -211,25 +211,28 @@ import { JewelleryService } from '../services/jewellery.service';
                 </select>
               </label>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider mb-0.5">
-                  Bill Option *
-                  <select formControlName="billType" (change)="recalculate()" class="w-full mt-0.5 px-2.5 py-2 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs text-neutral-900 bg-white font-normal">
-                    <option value="Estimate">Estimate</option>
-                    <option value="GST">GST Invoice</option>
-                  </select>
-                </label>
-              </div>
-              @if (saleForm.get('billType')?.value === 'GST') {
-                <div>
-                  <label class="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider mb-0.5">
-                    GST % *
-                    <input type="number" formControlName="gstRate" (input)="recalculate()" min="0" max="28" step="0.5"
-                      class="w-full mt-0.5 px-2 py-2 rounded border border-neutral-300 focus:border-amber-500 text-xs bg-white font-normal">
-                  </label>
-                </div>
-              }
+            <div class="min-w-0">
+              <label class="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider mb-0.5">
+                Bill Option *
+                <select formControlName="billType" (change)="onBillTypeChange()" class="w-full mt-0.5 px-2 py-2 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs text-neutral-900 bg-white font-normal">
+                  <option value="Estimate">Estimate</option>
+                  <option value="GST">GST Invoice</option>
+                </select>
+              </label>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider mb-0.5">
+                GST %
+                <input type="number" formControlName="gstRate" readonly
+                  class="w-full mt-0.5 px-2 py-2 rounded border border-neutral-300 bg-neutral-100 text-xs text-neutral-700 font-normal cursor-not-allowed">
+              </label>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider mb-0.5">
+                CGST %
+                <input type="number" formControlName="cgstRate" readonly
+                  class="w-full mt-0.5 px-2 py-2 rounded border border-neutral-300 bg-neutral-100 text-xs text-neutral-700 font-normal cursor-not-allowed">
+              </label>
             </div>
           </div>
 
@@ -253,8 +256,12 @@ import { JewelleryService } from '../services/jewellery.service';
             }
             @if (saleForm.get('billType')?.value === 'GST') {
               <div class="flex justify-between text-neutral-700">
-                <span>GST ({{ saleForm.get('gstRate')?.value || 3 }}% Tax)</span>
-                <span class="font-bold">₹{{ gstAmount() | number:'1.0-0' }}</span>
+                <span>GST ({{ saleForm.get('gstRate')?.value }}%)</span>
+                <span class="font-bold">₹{{ gstAmount() / 2 | number:'1.0-0' }}</span>
+              </div>
+              <div class="flex justify-between text-neutral-700">
+                <span>CGST ({{ saleForm.get('cgstRate')?.value }}%)</span>
+                <span class="font-bold">₹{{ gstAmount() / 2 | number:'1.0-0' }}</span>
               </div>
             } @else {
               <div class="flex justify-between text-neutral-500 italic">
@@ -309,7 +316,8 @@ export class SaleModal implements OnInit {
       customerPhone: ['', Validators.required],
       customerAddress: [''],
       billType: ['Estimate', Validators.required],
-      gstRate: [3, [Validators.required, Validators.min(0)]],
+      gstRate: [0, [Validators.required, Validators.min(0)]],
+      cgstRate: [0, [Validators.required, Validators.min(0)]],
       items: this.fb.array([this.createItemFormGroup()]),
       hasOldJewellery: [false],
       oldGrossWeight: [0],
@@ -332,7 +340,7 @@ export class SaleModal implements OnInit {
       purity: ['', Validators.required],
       grossWeight: [0, [Validators.required, Validators.min(0)]],
       netWeight: [0, [Validators.required, Validators.min(0)]],
-      jewelleryRate: [this.service.settings().goldRate22k * 10, [Validators.required, Validators.min(0)]],
+      jewelleryRate: [this.service.settings().goldRate22k, [Validators.required, Validators.min(0)]],
       unitPrice: [0, [Validators.required, Validators.min(1)]],
       makingChargePercent: [0, [Validators.required, Validators.min(0)]],
       discount: [0]
@@ -351,15 +359,37 @@ export class SaleModal implements OnInit {
     }
   }
 
+  onBillTypeChange() {
+    const isGstBill = this.saleForm.get('billType')?.value === 'GST';
+    this.saleForm.patchValue({
+      gstRate: isGstBill ? 1.5 : 0,
+      cgstRate: isGstBill ? 1.5 : 0
+    });
+    this.recalculate();
+  }
+
+  onPurityChange(index: number) {
+    const itemCtrl = this.itemsArray.at(index) as FormGroup | null;
+    if (!itemCtrl) return;
+
+    const settings = this.service.settings();
+    const ratePer10g = itemCtrl.get('purity')?.value === '925 Silver'
+      ? settings.silverRate
+      : settings.goldRate22k;
+
+    itemCtrl.patchValue({ jewelleryRate: ratePer10g }, { emitEvent: false });
+    this.onItemWeightOrBhavChange(index);
+  }
+
   onItemWeightOrBhavChange(index: number) {
     const itemCtrl = this.itemsArray.at(index) as FormGroup;
     if (itemCtrl) {
       const val = itemCtrl.value;
       const net = Number(val.netWeight) || 0;
-      const bhav10g = Number(val.jewelleryRate) || 0;
-      if (net > 0 && bhav10g > 0) {
-        const ratePerGram = bhav10g / 10;
-        const suggestedPrice = Math.round(net * ratePerGram);
+      const ratePer10g = Number(val.jewelleryRate) || 0;
+      if (net > 0 && ratePer10g > 0) {
+        const perGramRate = ratePer10g / 10;
+        const suggestedPrice = Math.round(net * perGramRate);
         itemCtrl.patchValue({ unitPrice: suggestedPrice }, { emitEvent: false });
       }
     }
@@ -416,8 +446,9 @@ export class SaleModal implements OnInit {
 
     let gst = 0;
     if (formVal.billType === 'GST') {
-      const gstPct = Number(formVal.gstRate) || 3;
-      gst = netTaxable * (gstPct / 100);
+      const gstPct = Number(formVal.gstRate) || 0;
+      const cgstPct = Number(formVal.cgstRate) || 0;
+      gst = netTaxable * ((gstPct + cgstPct) / 100);
     }
     this.gstAmount.set(gst);
     this.grandTotal.set(Math.max(0, netTaxable + gst));
@@ -467,7 +498,9 @@ export class SaleModal implements OnInit {
       subtotal: this.subtotal(),
       discountTotal: this.discountTotal(),
       oldJewellery,
-      gstRate: billType === 'GST' ? (Number(val.gstRate) || 3) : 0,
+      gstRate: billType === 'GST'
+        ? (Number(val.gstRate) || 0) + (Number(val.cgstRate) || 0)
+        : 0,
       gstAmount: this.gstAmount(),
       grandTotal: this.grandTotal(),
       paymentMode: payment,

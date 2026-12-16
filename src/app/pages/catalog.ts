@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { JewelleryService } from '../services/jewellery.service';
 import { CategoryType, Product } from '../models/jewellery.model';
 import { WhatsappShareModal } from './whatsapp-share-modal';
@@ -20,7 +21,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-desc';
           <div class="flex items-center space-x-2.5 min-w-0">
             <button
               type="button"
-              (click)="goBack.emit()"
+              (click)="goBack()"
               class="lg:hidden w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 flex items-center justify-center transition shrink-0 cursor-pointer"
               title="Back">
               <span class="material-icons" [style.fontSize.px]="18">arrow_back</span>
@@ -151,7 +152,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-desc';
                       referrerpolicy="no-referrer"
                       class="w-full h-full object-cover object-center block group-hover:scale-105 transition duration-500" />
                   </button>
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-0 h-1/2 bg-black/45 pointer-events-none"></div>
 
                   <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-neutral-900/85 text-amber-300 text-[9px] font-bold backdrop-blur-xs pointer-events-none">
                     {{ item.category }} • {{ item.metalType }}
@@ -331,7 +332,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-desc';
                 [alt]="detail.name"
                 referrerpolicy="no-referrer"
                 class="w-full h-full object-cover object-center block" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none"></div>
+              <div class="absolute inset-x-0 bottom-0 h-2/3 bg-black/55 pointer-events-none"></div>
 
               <button
                 type="button"
@@ -438,7 +439,8 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-desc';
 })
 export class ProductCatalog {
   readonly service = inject(JewelleryService);
-  readonly goBack = output<void>();
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly categories: ('All' | CategoryType)[] = ['All', 'Gold', 'Diamond', 'Silver', 'Artificial'];
 
@@ -519,5 +521,18 @@ export class ProductCatalog {
     this.selectedCategory.set('All');
     this.onlyShortlisted.set(false);
     this.sortBy.set('featured');
+  }
+
+  goBack() {
+    const sourceTab = this.route.snapshot.queryParamMap.get('from');
+    const returnTab =
+      sourceTab === 'dashboard' ||
+      sourceTab === 'inventory' ||
+      sourceTab === 'sales' ||
+      sourceTab === 'customers' ||
+      sourceTab === 'more'
+        ? sourceTab
+        : 'more';
+    void this.router.navigateByUrl(`/${returnTab}`);
   }
 }

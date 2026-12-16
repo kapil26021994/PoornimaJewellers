@@ -128,9 +128,9 @@ export interface ShopSettings {
   address: string;
   gstin: string;
   currency: string;
-  goldRate24k: number;
-  goldRate22k: number;
-  silverRate: number;
+  goldRate24k: number; // INR per 10 grams
+  goldRate22k: number; // INR per 10 grams
+  silverRate: number; // INR per 10 grams
   gstPercentage: number;
   defaultLowStockThreshold: number;
   theme: AppTheme;

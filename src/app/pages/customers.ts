@@ -4,15 +4,18 @@ import { JewelleryService } from '../services/jewellery.service';
 import { CustomerModal } from './customer-modal';
 import { CustomerDetail } from './customer-detail';
 import { Customer } from '../models/jewellery.model';
+import { TablePagination } from '../components/table-pagination';
+import { paginateItems } from '../utils/table';
 
 type TierFilter = 'All' | 'VIP' | 'Gold' | 'Standard';
-type CustomerSort = 'spend' | 'points' | 'name';
+type CustomerSort = 'spend' | 'points' | 'name' | 'phone' | 'lastVisit' | 'tier';
+type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-customers',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, CustomerModal, CustomerDetail],
+  imports: [CommonModule, CustomerModal, CustomerDetail, TablePagination],
   template: `
     <div class="space-y-3 lg:space-y-2.5 pb-24 lg:pb-6 relative min-h-[75vh]">
       <!-- Desktop-Only 4-Column Customer KPI Strip (>= 1024px) -->
@@ -131,7 +134,7 @@ type CustomerSort = 'spend' | 'points' | 'name';
             @for (tier of tierFilters; track tier.id) {
               <button
                 type="button"
-                (click)="selectedTier.set(tier.id)"
+                (click)="selectTier(tier.id)"
                 [class]="selectedTier() === tier.id
                   ? 'bg-neutral-900 text-amber-300 border-neutral-900 font-bold'
                   : 'bg-neutral-50 hover:bg-neutral-100 text-neutral-700 border-neutral-200 font-semibold'"
@@ -166,6 +169,18 @@ type CustomerSort = 'spend' | 'points' | 'name';
         </div>
       </div>
 
+      @if (selectedCustomerCount() > 0) {
+        <div class="bg-white rounded-xl border border-neutral-200 px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <span class="text-xs font-semibold text-neutral-600">{{ selectedCustomerCount() }} selected</span>
+          <button
+            type="button"
+            (click)="clearCustomerSelection()"
+            class="text-xs font-semibold text-amber-700 hover:text-amber-900 cursor-pointer">
+            Clear selection
+          </button>
+        </div>
+      }
+
       <!-- Desktop Compact Directory Table (>= 1024px) -->
       <div class="hidden lg:block">
         @if (desktopCustomers().length === 0) {
@@ -190,21 +205,51 @@ type CustomerSort = 'spend' | 'points' | 'name';
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-neutral-50 border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                    <th class="pl-3 pr-2 py-2">Client</th>
-                    <th class="px-2 py-2">Phone & Address</th>
-                    <th class="px-2 py-2">Last Visit</th>
-                    <th class="px-2 py-2">Tier</th>
-                    <th class="px-2 py-2 text-right">Loyalty Points</th>
-                    <th class="px-2 py-2 text-right">Lifetime Spend</th>
+                    <th class="pl-3 pr-2 py-2">
+                      <input
+                        type="checkbox"
+                        [checked]="allDesktopCustomersSelected()"
+                        [indeterminate]="someDesktopCustomersSelected()"
+                        [disabled]="desktopCustomers().length === 0"
+                        (change)="toggleCustomerGroup(desktopCustomers(), $event)"
+                        class="h-4 w-4 accent-amber-500"
+                        aria-label="Select all visible customers" />
+                    </th>
+                    <th class="pl-3 pr-2 py-2">
+                      <button type="button" (click)="toggleSort('name')" class="inline-flex items-center gap-1 cursor-pointer">Client {{ sortIndicator('name') }}</button>
+                    </th>
+                    <th class="px-2 py-2">
+                      <button type="button" (click)="toggleSort('phone')" class="inline-flex items-center gap-1 cursor-pointer">Phone & Address {{ sortIndicator('phone') }}</button>
+                    </th>
+                    <th class="px-2 py-2">
+                      <button type="button" (click)="toggleSort('lastVisit')" class="inline-flex items-center gap-1 cursor-pointer">Last Visit {{ sortIndicator('lastVisit') }}</button>
+                    </th>
+                    <th class="px-2 py-2">
+                      <button type="button" (click)="toggleSort('tier')" class="inline-flex items-center gap-1 cursor-pointer">Tier {{ sortIndicator('tier') }}</button>
+                    </th>
+                    <th class="px-2 py-2 text-right">
+                      <button type="button" (click)="toggleSort('points')" class="inline-flex items-center gap-1 cursor-pointer">Loyalty Points {{ sortIndicator('points') }}</button>
+                    </th>
+                    <th class="px-2 py-2 text-right">
+                      <button type="button" (click)="toggleSort('spend')" class="inline-flex items-center gap-1 cursor-pointer">Lifetime Spend {{ sortIndicator('spend') }}</button>
+                    </th>
                     <th class="pl-2 pr-3 py-2 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-100 text-xs">
-                  @for (cust of desktopCustomers(); track cust.id) {
+                  @for (cust of visibleDesktopCustomers(); track cust.id) {
                     <tr class="hover:bg-amber-50/40 transition-colors">
+                      <td class="pl-3 pr-2 py-1.5">
+                        <input
+                          type="checkbox"
+                          [checked]="selectedCustomerIds().has(cust.id)"
+                          (change)="onCustomerSelectionChange(cust.id, $event)"
+                          class="h-4 w-4 accent-amber-500"
+                          [attr.aria-label]="'Select ' + cust.name" />
+                      </td>
                       <td class="pl-3 pr-2 py-1.5 whitespace-nowrap">
                         <div class="flex items-center space-x-2.5 min-w-0">
-                          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 text-amber-900 border border-amber-300/70 flex items-center justify-center font-bold text-xs shrink-0">
+                          <div class="w-8 h-8 rounded-full bg-[#F8E9EB] text-[#7a1f2b] border border-[#E7E5E4] flex items-center justify-center font-bold text-xs shrink-0">
                             {{ getInitials(cust.name) }}
                           </div>
                           <div class="min-w-0 leading-tight">
@@ -248,6 +293,13 @@ type CustomerSort = 'spend' | 'points' | 'name';
             </div>
           </div>
         }
+        <app-table-pagination
+          class="mt-2 block"
+          [page]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="desktopCustomers().length"
+          (pageChange)="currentPage.set($event)"
+          (pageSizeChange)="onPageSizeChange($event)" />
       </div>
 
       <!-- Mobile & Tablet Native Contact Directory List (< 1024px, Preserved) -->
@@ -259,47 +311,74 @@ type CustomerSort = 'spend' | 'points' | 'name';
             <p class="text-xs text-neutral-500 mt-1">Try searching with a different name or phone number.</p>
           </div>
         } @else {
+          <div class="bg-white rounded-xl border border-neutral-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 mb-2">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-neutral-700 cursor-pointer">
+              <input
+                type="checkbox"
+                [checked]="allFilteredCustomersSelected()"
+                [indeterminate]="someFilteredCustomersSelected()"
+                (change)="toggleCustomerGroup(filteredCustomers(), $event)"
+                class="h-4 w-4 accent-amber-500"
+                aria-label="Select all visible customers" />
+              <span>Select all visible customers ({{ filteredCustomers().length }})</span>
+            </label>
+          </div>
           <div class="rounded-3xl border border-neutral-200 shadow-xs divide-y divide-neutral-100 grid grid-cols-1 overflow-hidden">
-            @for (cust of filteredCustomers(); track cust.id) {
-              <button
-                type="button"
-                (click)="selectedCustomer.set(cust)"
-                class="w-full px-3.5 py-3 bg-white border-0 flex items-center justify-between gap-3 text-left hover:bg-amber-50/40 active:bg-amber-50/80 transition cursor-pointer group">
-                <div class="flex items-center space-x-3 min-w-0 flex-1">
-                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 text-amber-900 border border-amber-300/70 flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
-                    {{ getInitials(cust.name) }}
-                  </div>
-
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center space-x-1.5">
-                      <span class="font-bold text-xs sm:text-sm text-neutral-900 truncate">{{ cust.name }}</span>
-                      <span class="px-1.5 py-0.5 text-[9px] font-bold bg-amber-100 text-amber-800 rounded-full shrink-0 leading-none">
-                        {{ cust.loyaltyPoints }} pts
-                      </span>
+            @for (cust of visibleFilteredCustomers(); track cust.id) {
+              <div class="w-full px-3.5 py-3 bg-white flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  [checked]="selectedCustomerIds().has(cust.id)"
+                  (change)="onCustomerSelectionChange(cust.id, $event)"
+                  class="h-4 w-4 accent-amber-500 shrink-0"
+                  [attr.aria-label]="'Select ' + cust.name" />
+                <button
+                  type="button"
+                  (click)="selectedCustomer.set(cust)"
+                  class="min-w-0 flex-1 border-0 p-0 bg-transparent flex items-center justify-between gap-3 text-left hover:bg-amber-50/40 active:bg-amber-50/80 transition cursor-pointer group">
+                  <div class="flex items-center space-x-3 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-full bg-[#F8E9EB] text-[#7a1f2b] border border-[#E7E5E4] flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
+                      {{ getInitials(cust.name) }}
                     </div>
-                    <div class="text-[11px] text-neutral-600 truncate mt-0.5">
-                      {{ cust.phone }}
-                      @if (cust.lastVisit) {
-                        <span class="text-neutral-400"> • Last: {{ cust.lastVisit }}</span>
+
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center space-x-1.5">
+                        <span class="font-bold text-xs sm:text-sm text-neutral-900 truncate">{{ cust.name }}</span>
+                        <span class="px-1.5 py-0.5 text-[9px] font-bold bg-amber-100 text-amber-800 rounded-full shrink-0 leading-none">
+                          {{ cust.loyaltyPoints }} pts
+                        </span>
+                      </div>
+                      <div class="text-[11px] text-neutral-600 truncate mt-0.5">
+                        {{ cust.phone }}
+                        @if (cust.lastVisit) {
+                          <span class="text-neutral-400"> • Last: {{ cust.lastVisit }}</span>
+                        }
+                      </div>
+                      @if (cust.address) {
+                        <div class="text-[10px] text-neutral-400 truncate">{{ cust.address }}</div>
                       }
                     </div>
-                    @if (cust.address) {
-                      <div class="text-[10px] text-neutral-400 truncate">{{ cust.address }}</div>
-                    }
                   </div>
-                </div>
 
-                <div class="flex items-center space-x-1.5 shrink-0">
-                  <div class="text-right">
-                    <div class="text-xs sm:text-sm font-extrabold text-neutral-950 tabular-nums">
-                      ₹{{ cust.totalPurchases | number:'1.0-0' }}
+                  <div class="flex items-center space-x-1.5 shrink-0">
+                    <div class="text-right">
+                      <div class="text-xs sm:text-sm font-extrabold text-neutral-950 tabular-nums">
+                        ₹{{ cust.totalPurchases | number:'1.0-0' }}
+                      </div>
+                      <span class="text-[9px] text-neutral-400 uppercase font-semibold block leading-none mt-0.5">Spent</span>
                     </div>
-                    <span class="text-[9px] text-neutral-400 uppercase font-semibold block leading-none mt-0.5">Spent</span>
+                    <span class="material-icons text-neutral-400 group-hover:text-amber-600 transition" [style.fontSize.px]="18">chevron_right</span>
                   </div>
-                  <span class="material-icons text-neutral-400 group-hover:text-amber-600 transition" [style.fontSize.px]="18">chevron_right</span>
-                </div>
-              </button>
+                </button>
+              </div>
             }
+            <app-table-pagination
+              class="mt-2 block"
+              [page]="currentPage()"
+              [pageSize]="pageSize()"
+              [totalItems]="filteredCustomers().length"
+              (pageChange)="currentPage.set($event)"
+              (pageSizeChange)="onPageSizeChange($event)" />
           </div>
         }
       </div>
@@ -332,9 +411,13 @@ export class Customers {
   readonly searchQuery = this.service.customersSearchQuery;
   readonly isAddModalOpen = signal<boolean>(false);
   readonly selectedCustomer = signal<Customer | null>(null);
+  readonly selectedCustomerIds = signal<Set<string>>(new Set());
 
   readonly selectedTier = signal<TierFilter>('All');
   readonly sortBy = signal<CustomerSort>('spend');
+  readonly sortDirection = signal<SortDirection>('desc');
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(25);
 
   readonly tierFilters: readonly { id: TierFilter; label: string }[] = [
     { id: 'All', label: 'All Clients' },
@@ -358,6 +441,7 @@ export class Customers {
   readonly desktopCustomers = computed(() => {
     const tier = this.selectedTier();
     const sort = this.sortBy();
+    const direction = this.sortDirection();
 
     const filtered = this.filteredCustomers().filter(c => {
       if (tier === 'VIP') return c.totalPurchases >= 100000;
@@ -367,11 +451,50 @@ export class Customers {
     });
 
     return [...filtered].sort((a, b) => {
-      if (sort === 'points') return b.loyaltyPoints - a.loyaltyPoints;
-      if (sort === 'name') return a.name.localeCompare(b.name);
-      return b.totalPurchases - a.totalPurchases;
+      let result: number;
+      if (sort === 'points') result = a.loyaltyPoints - b.loyaltyPoints;
+      else if (sort === 'name') result = a.name.localeCompare(b.name);
+      else if (sort === 'phone') result = a.phone.localeCompare(b.phone);
+      else if (sort === 'lastVisit') result = a.lastVisit.localeCompare(b.lastVisit);
+      else if (sort === 'tier') result = this.getTierLabel(a).localeCompare(this.getTierLabel(b));
+      else result = a.totalPurchases - b.totalPurchases;
+      return direction === 'asc' ? result : -result;
     });
   });
+
+  readonly visibleDesktopCustomers = computed(() =>
+    paginateItems(this.desktopCustomers(), this.currentPage(), this.pageSize())
+  );
+
+  readonly visibleFilteredCustomers = computed(() =>
+    paginateItems(this.filteredCustomers(), this.currentPage(), this.pageSize())
+  );
+
+  readonly allFilteredCustomersSelected = computed(() => {
+    const customers = this.filteredCustomers();
+    return customers.length > 0 && customers.every(customer => this.selectedCustomerIds().has(customer.id));
+  });
+
+  readonly someFilteredCustomersSelected = computed(() => {
+    const customers = this.filteredCustomers();
+    return customers.some(customer => this.selectedCustomerIds().has(customer.id))
+      && !this.allFilteredCustomersSelected();
+  });
+
+  readonly allDesktopCustomersSelected = computed(() => {
+    const customers = this.desktopCustomers();
+    return customers.length > 0 && customers.every(customer => this.selectedCustomerIds().has(customer.id));
+  });
+
+  readonly someDesktopCustomersSelected = computed(() => {
+    const customers = this.desktopCustomers();
+    return customers.some(customer => this.selectedCustomerIds().has(customer.id))
+      && !this.allDesktopCustomersSelected();
+  });
+
+  readonly selectedCustomerCount = computed(() =>
+    this.service.customers().filter(customer => this.selectedCustomerIds().has(customer.id)).length
+  );
 
   readonly totalCustomerSpend = computed(() =>
     this.filteredCustomers().reduce((sum, c) => sum + c.totalPurchases, 0)
@@ -401,6 +524,32 @@ export class Customers {
   onSearchInput(event: Event) {
     const input = event.target as HTMLInputElement | null;
     this.searchQuery.set(input?.value ?? '');
+    this.currentPage.set(1);
+  }
+
+  selectTier(tier: TierFilter): void {
+    this.selectedTier.set(tier);
+    this.currentPage.set(1);
+  }
+
+  toggleSort(column: CustomerSort): void {
+    if (this.sortBy() === column) {
+      this.sortDirection.update(direction => direction === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortBy.set(column);
+      this.sortDirection.set('asc');
+    }
+    this.currentPage.set(1);
+  }
+
+  sortIndicator(column: CustomerSort): string {
+    if (this.sortBy() !== column) return '';
+    return this.sortDirection() === 'asc' ? '↑' : '↓';
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.currentPage.set(1);
   }
 
   cycleSort(): void {
@@ -412,18 +561,50 @@ export class Customers {
     } else {
       this.sortBy.set('spend');
     }
+    this.sortDirection.set('desc');
+    this.currentPage.set(1);
   }
 
   getSortLabel(): string {
     const sort = this.sortBy();
     if (sort === 'points') return 'Sort: Points';
     if (sort === 'name') return 'Sort: Name A–Z';
+    if (sort === 'phone') return 'Sort: Phone';
+    if (sort === 'lastVisit') return 'Sort: Last Visit';
+    if (sort === 'tier') return 'Sort: Tier';
     return 'Sort: Top Spend';
   }
 
   resetDesktopFilters(): void {
     this.searchQuery.set('');
     this.selectedTier.set('All');
+    this.currentPage.set(1);
+  }
+
+  onCustomerSelectionChange(customerId: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement | null)?.checked ?? false;
+    this.selectedCustomerIds.update(selectedIds => {
+      const next = new Set(selectedIds);
+      if (checked) next.add(customerId);
+      else next.delete(customerId);
+      return next;
+    });
+  }
+
+  toggleCustomerGroup(customers: Customer[], event: Event): void {
+    const checked = (event.target as HTMLInputElement | null)?.checked ?? false;
+    this.selectedCustomerIds.update(selectedIds => {
+      const next = new Set(selectedIds);
+      for (const customer of customers) {
+        if (checked) next.add(customer.id);
+        else next.delete(customer.id);
+      }
+      return next;
+    });
+  }
+
+  clearCustomerSelection(): void {
+    this.selectedCustomerIds.set(new Set());
   }
 
   getTierLabel(cust: Customer): string {

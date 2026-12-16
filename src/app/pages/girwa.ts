@@ -5,12 +5,17 @@ import { GirwaRecord } from '../models/jewellery.model';
 import { GirwaModal } from './girwa-modal';
 import { GirwaReceiptModal } from './girwa-receipt-modal';
 import { GirwaInterestModal } from './girwa-interest-modal';
+import { TablePagination } from '../components/table-pagination';
+import { paginateItems } from '../utils/table';
+
+type GirwaSortColumn = 'entry' | 'customer' | 'collateral' | 'principal' | 'interest' | 'settlement' | 'status';
+type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-girwa',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, GirwaModal, GirwaReceiptModal, GirwaInterestModal],
+  imports: [CommonModule, GirwaModal, GirwaReceiptModal, GirwaInterestModal, TablePagination],
   template: `
     <div class="space-y-5 pb-20">
       <!-- Page Header & Action Bar -->
@@ -105,7 +110,7 @@ import { GirwaInterestModal } from './girwa-interest-modal';
       </div>
 
       <!-- Search & Filters Bar -->
-      <div class="bg-white p-3 sm:p-4 rounded-xl border border-neutral-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div class="bg-white p-3 sm:p-4 rounded-2xl border border-neutral-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <!-- Search Input -->
         <div class="relative flex-1">
           <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
@@ -116,6 +121,7 @@ import { GirwaInterestModal } from './girwa-interest-modal';
             [value]="searchQuery()"
             (input)="onSearchInput($event)"
             placeholder="Search by customer name, phone, girwa #, locker..."
+            aria-label="Search Girwa records"
             class="w-full pl-8 pr-8 py-2 rounded-lg border border-neutral-300 text-xs text-neutral-900 placeholder-neutral-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
           @if (searchQuery()) {
             <button
@@ -130,45 +136,55 @@ import { GirwaInterestModal } from './girwa-interest-modal';
         <!-- Filters -->
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <!-- Status Filter Tabs -->
-          <div class="flex p-0.5 bg-neutral-100 rounded-lg border border-neutral-200">
+          <div class="flex max-w-full flex-wrap rounded-xl border border-neutral-200 bg-neutral-100 p-0.5">
             <button
               type="button"
-              (click)="selectedStatus.set('ALL')"
+              (click)="setStatusFilter('ALL')"
               [class]="selectedStatus() === 'ALL' ? 'bg-white shadow-xs font-bold text-neutral-900' : 'text-neutral-600'"
-              class="px-2.5 py-1.5 rounded-md transition cursor-pointer text-[11px]">
+              class="px-2.5 py-1.5 rounded-lg transition cursor-pointer text-[11px]">
               All ({{ service.girwa().length }})
             </button>
             <button
               type="button"
-              (click)="selectedStatus.set('Active')"
+              (click)="setStatusFilter('Active')"
               [class]="selectedStatus() === 'Active' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'text-neutral-600'"
-              class="px-2.5 py-1.5 rounded-md transition cursor-pointer text-[11px]">
+              class="px-2.5 py-1.5 rounded-lg transition cursor-pointer text-[11px]">
               Active ({{ service.totalActiveGirwaCount() }})
             </button>
             <button
               type="button"
-              (click)="selectedStatus.set('Released')"
+              (click)="setStatusFilter('Released')"
               [class]="selectedStatus() === 'Released' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-neutral-600'"
-              class="px-2.5 py-1.5 rounded-md transition cursor-pointer text-[11px]">
-              Released
+              class="px-2.5 py-1.5 rounded-lg transition cursor-pointer text-[11px]">
+              Released ({{ releasedGirwaCount() }})
             </button>
             <button
               type="button"
-              (click)="selectedStatus.set('Defaulted')"
+              (click)="setStatusFilter('Defaulted')"
               [class]="selectedStatus() === 'Defaulted' ? 'bg-rose-600 text-white font-bold shadow-xs' : 'text-neutral-600'"
-              class="px-2.5 py-1.5 rounded-md transition cursor-pointer text-[11px]">
-              Defaulted
+              class="px-2.5 py-1.5 rounded-lg transition cursor-pointer text-[11px]">
+              Defaulted ({{ defaultedGirwaCount() }})
             </button>
           </div>
 
           <!-- Metal Filter -->
           <select
+            [value]="selectedMetal()"
             (change)="onMetalFilterChange($event)"
-            class="px-2.5 py-1.5 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-700 outline-none">
+            aria-label="Filter by metal"
+            class="px-3 py-2 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-700 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
             <option value="ALL">All Metals (सोना/चांदी)</option>
             <option value="GOLD">Gold Only (सोना)</option>
             <option value="SILVER">Silver Only (चांदी)</option>
           </select>
+
+          @if (searchQuery() || selectedStatus() !== 'ALL' || selectedMetal() !== 'ALL') {
+            <button type="button" (click)="clearFilters()"
+              class="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-[11px] font-semibold text-neutral-500 transition hover:bg-rose-50 hover:text-rose-700 cursor-pointer">
+              <span class="material-icons text-sm">filter_alt_off</span>
+              Clear
+            </button>
+          }
         </div>
       </div>
 
@@ -197,176 +213,238 @@ import { GirwaInterestModal } from './girwa-interest-modal';
           </button>
         </div>
       } @else {
-        <div class="space-y-3">
-          @for (record of filteredRecords(); track record.id) {
-            @let fin = service.calculateGirwaFinancials(record);
-            <div class="bg-white rounded-xl border border-neutral-200 shadow-xs hover:border-amber-400/70 transition p-4 sm:p-5 space-y-4">
-              <!-- Top Row: Girwa No, Status, Date & Actions -->
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-3">
-                <div class="flex items-center space-x-2.5">
-                  <span class="font-mono font-extrabold text-sm text-neutral-950 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-300">
-                    #{{ record.girwaNo }}
-                  </span>
-                  <!-- Status Badge -->
-                  <span
-                    [class]="record.status === 'Active' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' :
-                             record.status === 'Released' ? 'bg-blue-100 text-blue-800 border-blue-300' :
-                             'bg-rose-100 text-rose-800 border-rose-300'"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center space-x-1">
-                    <span class="w-1.5 h-1.5 rounded-full"
-                          [class]="record.status === 'Active' ? 'bg-emerald-500 animate-pulse' :
-                                   record.status === 'Released' ? 'bg-blue-500' : 'bg-rose-500'"></span>
-                    <span>{{ record.status }}</span>
-                  </span>
-
-                  @if (record.storageLockerNo) {
-                    <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-semibold flex items-center">
-                      <span class="material-icons text-xs mr-0.5">lock</span>
-                      {{ record.storageLockerNo }}
-                    </span>
-                  }
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="flex items-center space-x-1.5 self-end sm:self-auto">
-                  <button
-                    type="button"
-                    (click)="openReceipt(record)"
-                    class="px-2.5 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold flex items-center space-x-1 transition cursor-pointer"
-                    title="View & Print Girvi Parcha Slip">
-                    <span class="material-icons text-xs">description</span>
-                    <span>Parcha</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    (click)="openInterestModal(record)"
-                    class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-bold flex items-center space-x-1 transition cursor-pointer shadow-xs"
-                    title="Record interest payment or settle loan">
-                    <span class="material-icons text-xs">payments</span>
-                    <span>Interest / Release</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    (click)="openEditModal(record)"
-                    class="w-7 h-7 rounded-lg hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 flex items-center justify-center transition cursor-pointer"
-                    title="Edit Record">
-                    <span class="material-icons text-sm">edit</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    (click)="deleteRecord(record)"
-                    class="w-7 h-7 rounded-lg hover:bg-rose-50 text-neutral-400 hover:text-rose-600 flex items-center justify-center transition cursor-pointer"
-                    title="Delete Record">
-                    <span class="material-icons text-sm">delete</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Main Details Grid -->
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <!-- Col 1: Customer Details -->
-                <div class="space-y-1">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">Customer Information</span>
-                  <div class="font-bold text-sm text-neutral-950">{{ record.customerName }}</div>
-                  <div class="text-neutral-600 flex items-center">
-                    <span class="material-icons text-xs mr-1 text-neutral-400">call</span>
-                    {{ record.customerPhone }}
-                  </div>
-                  @if (record.customerAadhaar) {
-                    <div class="text-neutral-500 flex items-center text-[11px]">
-                      <span class="material-icons text-xs mr-1 text-neutral-400">badge</span>
-                      Aadhaar: {{ record.customerAadhaar }}
-                    </div>
-                  }
-                  @if (record.customerAddress) {
-                    <div class="text-neutral-500 text-[11px] truncate">
-                      {{ record.customerAddress }}
-                    </div>
-                  }
-                  <div class="text-[10px] text-neutral-400 pt-1">
-                    Pledge Date: <span class="text-neutral-700 font-semibold">{{ record.startDate }}</span>
-                    @if (record.closedDate) {
-                      • Released: <span class="text-blue-700 font-semibold">{{ record.closedDate }}</span>
-                    }
-                  </div>
-                </div>
-
-                <!-- Col 2: Collateral Ornaments -->
-                <div class="space-y-1.5 bg-neutral-50/80 p-3 rounded-lg border border-neutral-200">
-                  <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Pledged Collateral</span>
-                    <span class="text-[10px] font-semibold text-neutral-500">{{ record.items.length }} item(s)</span>
-                  </div>
-                  <div class="space-y-1 max-h-24 overflow-y-auto pr-1">
-                    @for (item of record.items; track item.itemName + $index) {
-                      <div class="flex items-center justify-between text-[11px]">
-                        <span class="font-semibold text-neutral-800 truncate mr-2">{{ item.itemName }}</span>
-                        <div class="text-right shrink-0">
-                          <span class="font-mono text-neutral-900 font-medium">{{ item.netWeight }}g</span>
-                          <span class="text-[10px] text-neutral-500 ml-1">({{ item.metalType }})</span>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                  <div class="pt-1.5 border-t border-neutral-200 flex items-center justify-between text-[11px]">
-                    <span class="text-neutral-500">Net Wt: <strong class="text-neutral-900">{{ record.totalNetWeight | number:'1.2-3' }}g</strong></span>
-                    <span class="text-neutral-500">Valuation: <strong class="text-amber-900">₹{{ record.totalValuation | number:'1.0-0' }}</strong></span>
-                  </div>
-                </div>
-
-                <!-- Col 3: Financials & Interest Status -->
-                <div class="space-y-1.5 bg-amber-50/50 p-3 rounded-lg border border-amber-200/80">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-amber-900 block">Financial & Interest Status</span>
-                  
-                  <div class="flex justify-between items-baseline">
-                    <span class="text-neutral-600">Principal Loan:</span>
-                    <span class="font-bold text-sm text-neutral-950">₹{{ record.loanAmount | number:'1.0-0' }}</span>
-                  </div>
-
-                  <div class="flex justify-between items-center text-[11px]">
-                    <span class="text-neutral-500">Interest Rate:</span>
-                    <span class="font-semibold text-neutral-800">{{ record.interestRateMonthly }}% / mo (₹{{ fin.monthlyInterestAmount }})</span>
-                  </div>
-
-                  <div class="flex justify-between items-center text-[11px]">
-                    <span class="text-neutral-500">Duration Elapsed:</span>
-                    <span class="font-medium text-neutral-700">{{ fin.elapsedMonths }} mo ({{ fin.elapsedDays }} days)</span>
-                  </div>
-
-                  <div class="flex justify-between items-center text-[11px]">
-                    <span class="text-neutral-500">Accrued Interest:</span>
-                    <span class="font-semibold text-neutral-800">₹{{ fin.totalInterestAccrued | number:'1.0-0' }}</span>
-                  </div>
-
-                  <div class="flex justify-between items-center text-[11px]">
-                    <span class="text-neutral-500">Interest Paid:</span>
-                    <span class="font-semibold text-emerald-700">₹{{ fin.totalInterestPaid | number:'1.0-0' }}</span>
-                  </div>
-
-                  <div class="pt-1.5 border-t border-amber-200 flex justify-between items-center text-xs">
-                    <span class="font-bold text-neutral-700">
-                      {{ record.status === 'Released' ? 'Settled Total:' : 'Pending to Settle:' }}
-                    </span>
-                    <span class="font-extrabold text-amber-950 text-sm">
-                      ₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Notes / Remarks if present -->
-              @if (record.notes) {
-                <div class="text-[11px] text-neutral-600 bg-neutral-50 px-3 py-1.5 rounded border border-neutral-200 flex items-center">
-                  <span class="material-icons text-neutral-400 text-xs mr-1.5">info</span>
-                  <span class="italic">{{ record.notes }}</span>
-                </div>
-              }
+        <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs">
+          <div class="flex flex-col gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-neutral-900">Girwa Records</h3>
+              <p class="text-[11px] text-neutral-500">Showing {{ filteredRecords().length }} of {{ service.girwa().length }} entries</p>
             </div>
+            @if (selectedStatus() !== 'ALL' || selectedMetal() !== 'ALL' || searchQuery()) {
+              <div class="flex flex-wrap gap-2 text-[10px]">
+                @if (selectedStatus() !== 'ALL') {
+                  <span class="rounded-full bg-white px-2.5 py-1 font-semibold text-neutral-700 ring-1 ring-neutral-200">{{ selectedStatus() }}</span>
+                }
+                @if (selectedMetal() !== 'ALL') {
+                  <span class="rounded-full bg-white px-2.5 py-1 font-semibold text-neutral-700 ring-1 ring-neutral-200">{{ selectedMetal() === 'GOLD' ? 'Gold only' : 'Silver only' }}</span>
+                }
+                @if (searchQuery()) {
+                  <span class="max-w-48 truncate rounded-full bg-white px-2.5 py-1 font-semibold text-neutral-700 ring-1 ring-neutral-200">Search: {{ searchQuery() }}</span>
+                }
+              </div>
+            }
+          </div>
+          <div class="overflow-x-auto">
+            <table aria-label="Girwa records" class="w-full min-w-[1050px] border-separate border-spacing-0 text-left text-xs">
+              <thead>
+                <tr class="bg-neutral-900 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                  <th scope="col" class="sticky left-0 z-10 min-w-36 bg-neutral-900 px-4 py-3"><button type="button" (click)="toggleSort('entry')" class="cursor-pointer">Entry {{ sortIndicator('entry') }}</button></th>
+                  <th scope="col" class="min-w-44 px-4 py-3"><button type="button" (click)="toggleSort('customer')" class="cursor-pointer">Customer {{ sortIndicator('customer') }}</button></th>
+                  <th scope="col" class="min-w-48 px-4 py-3"><button type="button" (click)="toggleSort('collateral')" class="cursor-pointer">Collateral {{ sortIndicator('collateral') }}</button></th>
+                  <th scope="col" class="min-w-32 px-4 py-3 text-right"><button type="button" (click)="toggleSort('principal')" class="cursor-pointer">Principal {{ sortIndicator('principal') }}</button></th>
+                  <th scope="col" class="min-w-36 px-4 py-3"><button type="button" (click)="toggleSort('interest')" class="cursor-pointer">Interest {{ sortIndicator('interest') }}</button></th>
+                  <th scope="col" class="min-w-36 px-4 py-3 text-right"><button type="button" (click)="toggleSort('settlement')" class="cursor-pointer">Settlement {{ sortIndicator('settlement') }}</button></th>
+                  <th scope="col" class="min-w-24 px-4 py-3"><button type="button" (click)="toggleSort('status')" class="cursor-pointer">Status {{ sortIndicator('status') }}</button></th>
+                  <th scope="col" class="sticky right-0 z-10 min-w-40 bg-neutral-900 px-2 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100">
+          @for (record of visibleRecords(); track record.id) {
+            @let fin = service.calculateGirwaFinancials(record);
+              <tr class="group transition-colors hover:bg-amber-50/40">
+                <td class="sticky left-0 z-10 border-r border-neutral-100 bg-white px-4 py-3 align-middle group-hover:bg-amber-50">
+                  <div class="font-mono text-xs font-extrabold text-neutral-900">#{{ record.girwaNo }}</div>
+                  <div class="mt-1 text-[10px] text-neutral-500">{{ record.startDate }}</div>
+                </td>
+                <td class="px-4 py-3 align-middle">
+                  <div class="font-semibold text-neutral-900">{{ record.customerName }}</div>
+                  <div class="mt-0.5 text-[10px] text-neutral-500">{{ record.customerPhone }}</div>
+                </td>
+                <td class="px-4 py-3 align-middle">
+                  <div class="font-semibold text-neutral-800">{{ record.items.length }} pledged item(s)</div>
+                  <div class="mt-0.5 text-[10px] text-neutral-500">
+                    {{ record.totalNetWeight | number:'1.2-3' }}g net · ₹{{ record.totalValuation | number:'1.0-0' }} value
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right align-middle font-bold tabular-nums text-neutral-900">
+                  ₹{{ record.loanAmount | number:'1.0-0' }}
+                </td>
+                <td class="px-4 py-3 align-middle">
+                  <div class="text-neutral-800">{{ record.interestRateMonthly }}% / mo</div>
+                  <div class="mt-0.5 text-[10px] text-neutral-500">Paid ₹{{ fin.totalInterestPaid | number:'1.0-0' }}</div>
+                </td>
+                <td class="px-4 py-3 text-right align-middle">
+                  <div class="font-bold tabular-nums text-neutral-900">
+                    ₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}
+                  </div>
+                  <div class="mt-0.5 text-[10px] text-neutral-500">{{ record.status === 'Released' ? 'Settled' : 'Pending' }}</div>
+                </td>
+                <td class="px-4 py-3 align-middle">
+                  <span
+                    [class]="record.status === 'Active' ? 'bg-emerald-50 text-emerald-800' :
+                             record.status === 'Released' ? 'bg-blue-50 text-blue-800' :
+                             'bg-rose-50 text-rose-800'"
+                    class="rounded-full px-2.5 py-1 text-[10px] font-bold">
+                    {{ record.status }}
+                  </span>
+                </td>
+                <td class="sticky right-0 z-10 border-l border-neutral-100 bg-white px-1.5 py-2 align-middle group-hover:bg-amber-50">
+                  <div class="flex items-center justify-end gap-0.5">
+                    <button type="button" (click)="toggleRecordDetails(record.id)"
+                      class="flex h-6 w-6 items-center justify-center rounded-lg bg-neutral-900 text-white transition hover:bg-neutral-800 cursor-pointer"
+                      [attr.aria-expanded]="expandedRecordIds().has(record.id)"
+                      [attr.aria-controls]="'girwa-details-' + record.id"
+                      [attr.aria-label]="expandedRecordIds().has(record.id) ? 'Hide Girwa details' : 'Show Girwa details'"
+                      [title]="expandedRecordIds().has(record.id) ? 'Hide Girwa details' : 'Show Girwa details'">
+                      <span class="material-icons text-xs">{{ expandedRecordIds().has(record.id) ? 'expand_less' : 'expand_more' }}</span>
+                    </button>
+                    <button type="button" (click)="openReceipt(record)"
+                      class="flex h-6 w-6 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100 cursor-pointer"
+                      title="View & Print Parcha" aria-label="View parcha">
+                      <span class="material-icons text-xs">description</span>
+                    </button>
+                    <button type="button" (click)="openInterestModal(record)"
+                      class="flex h-6 w-6 items-center justify-center rounded-lg text-amber-800 transition hover:bg-amber-100 cursor-pointer"
+                      title="Record interest payment or release" aria-label="Record payment or release">
+                      <span class="material-icons text-xs">payments</span>
+                    </button>
+                    <button type="button" (click)="openEditModal(record)"
+                      class="flex h-6 w-6 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-amber-50 hover:text-amber-800 cursor-pointer"
+                      title="Edit Record" aria-label="Edit Girwa record">
+                      <span class="material-icons text-xs">edit</span>
+                    </button>
+                    <button type="button" (click)="deleteRecord(record)"
+                      class="flex h-6 w-6 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                      title="Delete Record" aria-label="Delete Girwa record">
+                      <span class="material-icons text-xs">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              @if (expandedRecordIds().has(record.id)) {
+                <tr class="bg-neutral-50">
+                  <td [attr.id]="'girwa-details-' + record.id" colspan="8" class="border-b border-neutral-200 px-4 py-4 sm:px-6">
+                    <div class="space-y-4">
+                      <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                        <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                          <h3 class="mb-2 text-[10px] font-bold uppercase tracking-wider text-amber-900">Customer & Girwa information</h3>
+                          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            <div><div class="text-[10px] text-neutral-500">Customer</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.customerName }}</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Phone</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.customerPhone }}</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Pledged</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.startDate }}</div></div>
+                            @if (record.dueDate) {
+                              <div><div class="text-[10px] text-neutral-500">Due date</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.dueDate }}</div></div>
+                            }
+                            @if (record.closedDate) {
+                              <div><div class="text-[10px] text-neutral-500">Released</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.closedDate }}</div></div>
+                            }
+                            @if (record.storageLockerNo) {
+                              <div><div class="text-[10px] text-neutral-500">Locker</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.storageLockerNo }}</div></div>
+                            }
+                            @if (record.customerAadhaar) {
+                              <div><div class="text-[10px] text-neutral-500">Aadhaar</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.customerAadhaar }}</div></div>
+                            }
+                            @if (record.customerAddress) {
+                              <div class="break-words sm:col-span-2"><div class="text-[10px] text-neutral-500">Address</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.customerAddress }}</div></div>
+                            }
+                          </div>
+                        </section>
+                        <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                          <h3 class="mb-2 text-[10px] font-bold uppercase tracking-wider text-amber-900">Loan & settlement</h3>
+                          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            <div><div class="text-[10px] text-neutral-500">Principal</div><div class="mt-0.5 text-sm font-bold text-neutral-900">₹{{ record.loanAmount | number:'1.0-0' }}</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Interest rate</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ record.interestRateMonthly }}% / month</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Monthly interest</div><div class="mt-0.5 text-sm font-bold text-neutral-900">₹{{ fin.monthlyInterestAmount | number:'1.0-0' }}</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Interest accrued</div><div class="mt-0.5 text-sm font-bold text-neutral-900">₹{{ fin.totalInterestAccrued | number:'1.0-0' }}</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Interest paid</div><div class="mt-0.5 text-sm font-bold text-emerald-700">₹{{ fin.totalInterestPaid | number:'1.0-0' }}</div></div>
+                            <div><div class="text-[10px] text-neutral-500">Elapsed</div><div class="mt-0.5 text-sm font-bold text-neutral-900">{{ fin.elapsedMonths }} mo · {{ fin.elapsedDays }} days</div></div>
+                          </div>
+                          <div class="mt-3 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 px-3 py-2">
+                            <span class="text-xs text-neutral-300">{{ record.status === 'Released' ? 'Settled total' : 'Pending to settle' }}</span>
+                            <strong class="text-sm font-black text-amber-300">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</strong>
+                          </div>
+                        </section>
+                      </div>
+
+                      <section class="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+                        <div class="flex items-center justify-between gap-3 bg-white px-4 py-3">
+                          <h3 class="text-[10px] font-bold uppercase tracking-wider text-neutral-700">Pledged collateral</h3>
+                          <span class="text-[11px] text-neutral-500">{{ record.items.length }} item(s)</span>
+                        </div>
+                        <div class="divide-y divide-neutral-100">
+                          @for (item of record.items; track item.itemName + $index) {
+                            <div class="grid grid-cols-2 gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.7fr))] sm:items-center">
+                              <div class="col-span-2 min-w-0 sm:col-span-1">
+                                <div class="text-xs font-semibold text-neutral-900">{{ item.itemName }}</div>
+                                <div class="mt-0.5 text-[11px] text-neutral-500">{{ item.metalType }} · {{ item.purity }}</div>
+                                @if (item.itemDescription) { <div class="mt-1 break-words text-[11px] text-neutral-500">{{ item.itemDescription }}</div> }
+                              </div>
+                              <div><div class="text-[10px] text-neutral-500">Gross weight</div><div class="text-xs font-semibold text-neutral-900">{{ item.grossWeight }}g</div></div>
+                              <div><div class="text-[10px] text-neutral-500">Net weight</div><div class="text-xs font-semibold text-neutral-900">{{ item.netWeight }}g</div></div>
+                              <div><div class="text-[10px] text-neutral-500">Valuation</div><div class="text-xs font-semibold text-amber-900">₹{{ item.valuationAmount | number:'1.0-0' }}</div></div>
+                            </div>
+                          }
+                        </div>
+                        <div class="flex flex-wrap gap-x-5 gap-y-1 border-t border-neutral-200 bg-neutral-50 px-4 py-3 text-xs">
+                          <span class="text-neutral-500">Total gross <strong class="text-neutral-900">{{ record.totalGrossWeight | number:'1.2-3' }}g</strong></span>
+                          <span class="text-neutral-500">Total net <strong class="text-neutral-900">{{ record.totalNetWeight | number:'1.2-3' }}g</strong></span>
+                          <span class="text-neutral-500">Total valuation <strong class="text-amber-900">₹{{ record.totalValuation | number:'1.0-0' }}</strong></span>
+                        </div>
+                      </section>
+
+                      <section class="rounded-xl border border-neutral-200 bg-white p-4">
+                        <div class="mb-2 flex items-center justify-between gap-3">
+                          <h3 class="text-[10px] font-bold uppercase tracking-wider text-neutral-700">Interest payment history</h3>
+                          <span class="text-[11px] text-neutral-500">{{ record.interestPayments.length }} payment(s)</span>
+                        </div>
+                        @if (record.interestPayments.length > 0) {
+                          <div class="divide-y divide-neutral-100">
+                            @for (payment of record.interestPayments; track payment.id) {
+                              <div class="grid grid-cols-2 gap-2 py-2 text-xs sm:grid-cols-4">
+                                <div><strong class="text-neutral-900">₹{{ payment.amount | number:'1.0-0' }}</strong><div class="text-[10px] text-neutral-500">{{ payment.date }}</div></div>
+                                <div class="text-neutral-700">{{ payment.paymentMode }}</div>
+                                <div class="text-neutral-700">{{ payment.monthsCovered }} month(s) covered</div>
+                                <div class="text-neutral-700">{{ payment.receiptNo }}</div>
+                                @if (payment.notes) { <div class="break-words text-[11px] text-neutral-500 sm:col-span-4">{{ payment.notes }}</div> }
+                              </div>
+                            }
+                          </div>
+                        } @else {
+                          <p class="text-xs text-neutral-400">No interest payments recorded.</p>
+                        }
+                      </section>
+
+                      @if (record.notes) {
+                        <section class="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+                          <h3 class="mb-1 text-[10px] font-bold uppercase tracking-wider text-blue-900">Notes</h3>
+                          <p class="whitespace-pre-wrap break-words text-xs text-blue-800">{{ record.notes }}</p>
+                        </section>
+                      }
+                      <div class="flex justify-end">
+                        <button type="button" (click)="selectedRecordForDetails.set(record)"
+                          class="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold text-neutral-700 transition hover:bg-neutral-100 cursor-pointer">
+                          Open full details
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
           }
-        </div>
+              </tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-center gap-1.5 border-t border-neutral-100 bg-neutral-50 px-3 py-2 text-[10px] text-neutral-500 sm:hidden">
+            <span class="material-icons text-xs">swipe</span>
+            Scroll horizontally for more actions
+          </div>
+        </section>
+        <app-table-pagination
+          class="mt-2 block"
+          [page]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredRecords().length"
+          (pageChange)="currentPage.set($event)"
+          (pageSizeChange)="onPageSizeChange($event)" />
       }
     </div>
 
@@ -392,6 +470,168 @@ import { GirwaInterestModal } from './girwa-interest-modal';
         (dismiss)="isInterestOpen.set(false)">
       </app-girwa-interest-modal>
     }
+
+    @if (selectedRecordForDetails(); as record) {
+      @let fin = service.calculateGirwaFinancials(record);
+      <div class="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+        <section role="dialog" aria-modal="true" aria-labelledby="girwa-detail-title"
+          class="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
+          <header class="flex items-start justify-between gap-4 border-b border-neutral-200 bg-neutral-900 px-4 py-4 text-white sm:px-6">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="girwa-detail-title" class="text-base font-extrabold sm:text-lg">Girwa Details</h2>
+                <span class="font-mono text-xs font-bold text-amber-300">#{{ record.girwaNo }}</span>
+                <span
+                  [class]="record.status === 'Active' ? 'bg-emerald-500/20 text-emerald-300' :
+                           record.status === 'Released' ? 'bg-blue-500/20 text-blue-300' :
+                           'bg-rose-500/20 text-rose-300'"
+                  class="rounded-full px-2.5 py-1 text-[10px] font-bold">
+                  {{ record.status }}
+                </span>
+              </div>
+              <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-neutral-300">
+                <span>Pledged {{ record.startDate }}</span>
+                @if (record.dueDate) { <span>Due {{ record.dueDate }}</span> }
+                @if (record.closedDate) { <span>Released {{ record.closedDate }}</span> }
+                @if (record.storageLockerNo) { <span>Locker {{ record.storageLockerNo }}</span> }
+              </div>
+            </div>
+            <button type="button" (click)="selectedRecordForDetails.set(null)"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-neutral-200 transition hover:bg-white/20 hover:text-white cursor-pointer"
+              aria-label="Close Girwa details">
+              <span class="material-icons text-lg">close</span>
+            </button>
+          </header>
+
+          <div class="space-y-4 overflow-y-auto p-4 sm:p-6">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <section class="rounded-xl border border-neutral-200 p-4">
+                <h3 class="mb-3 text-xs font-bold uppercase tracking-wider text-neutral-500">Customer</h3>
+                <div class="text-base font-extrabold text-neutral-900">{{ record.customerName }}</div>
+                <div class="mt-1 text-sm text-neutral-600">{{ record.customerPhone }}</div>
+                @if (record.customerAadhaar) {
+                  <div class="mt-3 text-xs text-neutral-600"><strong class="text-neutral-800">Aadhaar:</strong> {{ record.customerAadhaar }}</div>
+                }
+                @if (record.customerAddress) {
+                  <div class="mt-2 whitespace-normal break-words text-xs leading-relaxed text-neutral-600"><strong class="text-neutral-800">Address:</strong> {{ record.customerAddress }}</div>
+                }
+              </section>
+
+              <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <h3 class="mb-3 text-xs font-bold uppercase tracking-wider text-amber-900">Loan summary</h3>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div>
+                    <p class="text-[10px] text-neutral-500">Principal</p>
+                    <p class="mt-1 text-lg font-black tabular-nums text-neutral-900">₹{{ record.loanAmount | number:'1.0-0' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-neutral-500">Interest rate</p>
+                    <p class="mt-1 text-sm font-bold text-neutral-900">{{ record.interestRateMonthly }}% / month</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-neutral-500">Monthly interest</p>
+                    <p class="mt-1 text-sm font-bold tabular-nums text-neutral-900">₹{{ fin.monthlyInterestAmount | number:'1.0-0' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-neutral-500">Interest accrued</p>
+                    <p class="mt-1 text-sm font-bold tabular-nums text-neutral-900">₹{{ fin.totalInterestAccrued | number:'1.0-0' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-neutral-500">Interest paid</p>
+                    <p class="mt-1 text-sm font-bold tabular-nums text-emerald-700">₹{{ fin.totalInterestPaid | number:'1.0-0' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-neutral-500">Elapsed</p>
+                    <p class="mt-1 text-sm font-bold text-neutral-900">{{ fin.elapsedMonths }} mo · {{ fin.elapsedDays }} days</p>
+                  </div>
+                </div>
+                <div class="mt-4 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 px-3.5 py-3">
+                  <span class="text-xs font-medium text-neutral-300">{{ record.status === 'Released' ? 'Settled total' : 'Pending to settle' }}</span>
+                  <strong class="text-lg font-black tabular-nums text-amber-300">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</strong>
+                </div>
+              </section>
+            </div>
+
+            <section class="overflow-hidden rounded-xl border border-neutral-200">
+              <div class="flex items-center justify-between gap-3 bg-neutral-50 px-4 py-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-700">Pledged collateral</h3>
+                <span class="text-[11px] text-neutral-500">{{ record.items.length }} item(s)</span>
+              </div>
+              <div class="divide-y divide-neutral-100">
+                @for (item of record.items; track item.itemName + $index) {
+                  <div class="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.7fr))] sm:items-center">
+                    <div class="min-w-0">
+                      <div class="font-semibold text-sm text-neutral-900">{{ item.itemName }}</div>
+                      <div class="mt-0.5 text-[11px] text-neutral-500">{{ item.metalType }} · {{ item.purity }}</div>
+                      @if (item.itemDescription) {
+                        <div class="mt-1 whitespace-normal break-words text-[11px] text-neutral-500">{{ item.itemDescription }}</div>
+                      }
+                    </div>
+                    <div>
+                      <div class="text-[10px] text-neutral-500">Gross weight</div>
+                      <div class="mt-0.5 text-xs font-semibold text-neutral-900">{{ item.grossWeight }}g</div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] text-neutral-500">Net weight</div>
+                      <div class="mt-0.5 text-xs font-semibold text-neutral-900">{{ item.netWeight }}g</div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] text-neutral-500">Valuation</div>
+                      <div class="mt-0.5 text-xs font-semibold text-amber-900">₹{{ item.valuationAmount | number:'1.0-0' }}</div>
+                    </div>
+                  </div>
+                }
+              </div>
+              <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-neutral-200 bg-neutral-50 px-4 py-3 text-xs">
+                <span class="text-neutral-500">Total gross <strong class="text-neutral-900">{{ record.totalGrossWeight | number:'1.2-3' }}g</strong></span>
+                <span class="text-neutral-500">Total net <strong class="text-neutral-900">{{ record.totalNetWeight | number:'1.2-3' }}g</strong></span>
+                <span class="text-neutral-500">Total valuation <strong class="text-amber-900">₹{{ record.totalValuation | number:'1.0-0' }}</strong></span>
+              </div>
+            </section>
+
+            <section class="rounded-xl border border-neutral-200 p-4">
+              <div class="mb-3 flex items-center justify-between gap-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-700">Interest payment history</h3>
+                <span class="text-[11px] text-neutral-500">{{ record.interestPayments.length }} payment(s)</span>
+              </div>
+              @if (record.interestPayments.length > 0) {
+                <div class="divide-y divide-neutral-100">
+                  @for (payment of record.interestPayments; track payment.id) {
+                    <div class="grid grid-cols-1 gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-4 sm:items-start">
+                      <div>
+                        <div class="text-sm font-bold tabular-nums text-neutral-900">₹{{ payment.amount | number:'1.0-0' }}</div>
+                        <div class="mt-0.5 text-[10px] text-neutral-500">{{ payment.date }}</div>
+                      </div>
+                      <div class="text-xs text-neutral-700">{{ payment.paymentMode }}</div>
+                      <div class="text-xs text-neutral-700">{{ payment.monthsCovered }} month(s) covered</div>
+                      <div class="text-xs text-neutral-700">{{ payment.receiptNo }}</div>
+                      @if (payment.notes) {
+                        <div class="whitespace-normal break-words text-[11px] text-neutral-500 sm:col-span-4">{{ payment.notes }}</div>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-xs text-neutral-400">No interest payments recorded.</p>
+              }
+            </section>
+
+            @if (record.notes) {
+              <section class="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                <h3 class="mb-1 text-xs font-bold text-blue-900">Notes</h3>
+                <p class="whitespace-pre-wrap break-words text-xs leading-relaxed text-blue-800">{{ record.notes }}</p>
+              </section>
+            }
+          </div>
+          <footer class="flex justify-end border-t border-neutral-200 bg-neutral-50 px-4 py-3 sm:px-6">
+            <button type="button" (click)="selectedRecordForDetails.set(null)"
+              class="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-neutral-800 cursor-pointer">
+              Close
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
   `
 })
 export class Girwa {
@@ -400,9 +640,21 @@ export class Girwa {
   readonly searchQuery = signal<string>('');
   readonly selectedStatus = signal<string>('ALL');
   readonly selectedMetal = signal<'ALL' | 'GOLD' | 'SILVER'>('ALL');
+  readonly sortColumn = signal<GirwaSortColumn>('entry');
+  readonly sortDirection = signal<SortDirection>('desc');
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(25);
+  readonly releasedGirwaCount = computed(() =>
+    this.service.girwa().filter(record => record.status === 'Released').length
+  );
+  readonly defaultedGirwaCount = computed(() =>
+    this.service.girwa().filter(record => record.status === 'Defaulted').length
+  );
 
   readonly isCreateOrEditOpen = signal<boolean>(false);
   readonly selectedRecordForEdit = signal<GirwaRecord | null>(null);
+  readonly selectedRecordForDetails = signal<GirwaRecord | null>(null);
+  readonly expandedRecordIds = signal<Set<string>>(new Set());
 
   readonly isReceiptOpen = signal<boolean>(false);
   readonly selectedRecordForReceipt = signal<GirwaRecord | null>(null);
@@ -411,7 +663,7 @@ export class Girwa {
   readonly selectedRecordForInterest = signal<GirwaRecord | null>(null);
 
   readonly filteredRecords = computed(() => {
-    let list = this.service.girwa();
+    let list = [...this.service.girwa()];
     const q = this.searchQuery().toLowerCase().trim();
     const status = this.selectedStatus();
     const metal = this.selectedMetal();
@@ -439,16 +691,81 @@ export class Girwa {
       });
     }
 
-    return list;
+    const column = this.sortColumn();
+    const direction = this.sortDirection();
+    return list.sort((a, b) => {
+      let result: number;
+      if (column === 'entry') result = a.startDate.localeCompare(b.startDate) || a.girwaNo.localeCompare(b.girwaNo);
+      else if (column === 'customer') result = a.customerName.localeCompare(b.customerName);
+      else if (column === 'collateral') result = a.items.map(item => item.itemName).join(' ').localeCompare(b.items.map(item => item.itemName).join(' '));
+      else if (column === 'principal') result = a.loanAmount - b.loanAmount;
+      else if (column === 'interest') result = a.interestRateMonthly - b.interestRateMonthly;
+      else if (column === 'settlement') {
+        const aSettlement = a.status === 'Released' ? a.loanAmount : this.service.calculateGirwaFinancials(a).totalPayableToRelease;
+        const bSettlement = b.status === 'Released' ? b.loanAmount : this.service.calculateGirwaFinancials(b).totalPayableToRelease;
+        result = aSettlement - bSettlement;
+      } else result = a.status.localeCompare(b.status);
+      return direction === 'asc' ? result : -result;
+    });
   });
+
+  readonly visibleRecords = computed(() =>
+    paginateItems(this.filteredRecords(), this.currentPage(), this.pageSize())
+  );
 
   onSearchInput(event: Event) {
     const val = (event.target as HTMLInputElement).value;
     this.searchQuery.set(val);
+    this.currentPage.set(1);
+  }
+
+  setStatusFilter(status: string): void {
+    this.selectedStatus.set(status);
+    this.currentPage.set(1);
+  }
+
+  toggleSort(column: GirwaSortColumn): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.update(direction => direction === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+    this.currentPage.set(1);
+  }
+
+  sortIndicator(column: GirwaSortColumn): string {
+    if (this.sortColumn() !== column) return '';
+    return this.sortDirection() === 'asc' ? '↑' : '↓';
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.currentPage.set(1);
+  }
+
+  toggleRecordDetails(recordId: string) {
+    this.expandedRecordIds.update(expandedIds => {
+      const nextExpandedIds = new Set(expandedIds);
+      if (nextExpandedIds.has(recordId)) {
+        nextExpandedIds.delete(recordId);
+      } else {
+        nextExpandedIds.add(recordId);
+      }
+      return nextExpandedIds;
+    });
   }
 
   onMetalFilterChange(event: Event) {
     this.selectedMetal.set((event.target as HTMLSelectElement).value as 'ALL' | 'GOLD' | 'SILVER');
+    this.currentPage.set(1);
+  }
+
+  clearFilters() {
+    this.searchQuery.set('');
+    this.selectedStatus.set('ALL');
+    this.selectedMetal.set('ALL');
+    this.currentPage.set(1);
   }
 
   openCreateModal() {

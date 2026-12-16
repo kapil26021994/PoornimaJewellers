@@ -78,21 +78,21 @@ interface ThemeOptionCard {
           </div>
           <div>
             <label class="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
-              24K Gold Rate (₹/g) *
+              24K Gold Rate *
               <input type="number" formControlName="goldRate24k" 
                 class="w-full mt-1 px-4 py-2.5 rounded-xl border border-neutral-300 focus:border-amber-500 outline-none text-sm text-neutral-900 font-normal">
             </label>
           </div>
           <div>
             <label class="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
-              22K Gold Rate (₹/g) *
+              22K Gold Rate *
               <input type="number" formControlName="goldRate22k" 
                 class="w-full mt-1 px-4 py-2.5 rounded-xl border border-neutral-300 focus:border-amber-500 outline-none text-sm text-neutral-900 font-normal">
             </label>
           </div>
           <div>
             <label class="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
-              Silver Rate (₹/g) *
+              Silver Rate *
               <input type="number" formControlName="silverRate" 
                 class="w-full mt-1 px-4 py-2.5 rounded-xl border border-neutral-300 focus:border-amber-500 outline-none text-sm text-neutral-900 font-normal">
             </label>
@@ -141,15 +141,15 @@ export class Settings implements OnInit {
   readonly themeOptions: ThemeOptionCard[] = [
     {
       id: 'blue-white',
-      name: 'Blue & White',
-      subtitle: 'Fresh white surfaces paired with royal sapphire blue accents.',
+      name: 'Pure White Heritage',
+      subtitle: 'Clean white surfaces with charcoal, crimson and forest-green accents.',
       badge: 'Default',
-      previewBg: '#eff6ff',
-      previewCardBg: '#ffffff',
-      previewBorder: '#bfdbfe',
-      previewHeaderBg: '#1e3a8a',
-      previewText: '#1e3a8a',
-      previewAccent: '#2563eb'
+      previewBg: '#FFFFFF',
+      previewCardBg: '#FFFFFF',
+      previewBorder: '#E7E5E4',
+      previewHeaderBg: '#242220',
+      previewText: '#242220',
+      previewAccent: '#7a1f2b'
     }
   ];
 

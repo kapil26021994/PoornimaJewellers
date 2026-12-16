@@ -4,14 +4,32 @@
   <app-pwa-install-sheet></app-pwa-install-sheet>
 
   <!-- Global Quick Action Modals -->
-  @if (service.isQuickSaleModalOpen()) {
-    <app-sale-modal (dismiss)="service.isQuickSaleModalOpen.set(false)"></app-sale-modal>
+  @defer (when service.isQuickSaleModalOpen(); prefetch on idle) {
+    @if (service.isQuickSaleModalOpen()) {
+      <app-sale-modal (dismiss)="service.isQuickSaleModalOpen.set(false)"></app-sale-modal>
+    }
+  } @error {
+    <div role="alert" class="fixed bottom-4 left-4 right-4 z-[100] rounded-xl bg-red-700 px-4 py-3 text-xs font-semibold text-white shadow-xl">
+      Unable to load the quick sale form. Please reload the app and try again.
+    </div>
   }
-  @if (service.isQuickPurchaseModalOpen()) {
-    <app-purchase-modal (dismiss)="service.isQuickPurchaseModalOpen.set(false)"></app-purchase-modal>
+  @defer (when service.isQuickPurchaseModalOpen(); prefetch on idle) {
+    @if (service.isQuickPurchaseModalOpen()) {
+      <app-purchase-modal (dismiss)="service.isQuickPurchaseModalOpen.set(false)"></app-purchase-modal>
+    }
+  } @error {
+    <div role="alert" class="fixed bottom-4 left-4 right-4 z-[100] rounded-xl bg-red-700 px-4 py-3 text-xs font-semibold text-white shadow-xl">
+      Unable to load the quick purchase form. Please reload the app and try again.
+    </div>
   }
-  @if (service.isQuickExpenseModalOpen()) {
-    <app-expense-modal (dismiss)="service.isQuickExpenseModalOpen.set(false)"></app-expense-modal>
+  @defer (when service.isQuickExpenseModalOpen(); prefetch on idle) {
+    @if (service.isQuickExpenseModalOpen()) {
+      <app-expense-modal (dismiss)="service.isQuickExpenseModalOpen.set(false)"></app-expense-modal>
+    }
+  } @error {
+    <div role="alert" class="fixed bottom-4 left-4 right-4 z-[100] rounded-xl bg-red-700 px-4 py-3 text-xs font-semibold text-white shadow-xl">
+      Unable to load the quick expense form. Please reload the app and try again.
+    </div>
   }
 
   <!-- Fixed Header Bar (includes desktop-only top tabs) -->
@@ -29,138 +47,7 @@
   <!-- Scrollable Middle Content -->
   <main class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain w-full">
     <div class="max-w-4xl lg:max-w-7xl w-full mx-auto px-3 lg:py-2 pb-2 lg:pb-8">
-    @if (subView() === 'catalog') {
-      @defer (on immediate) {
-        <app-catalog (goBack)="subView.set(null)"></app-catalog>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Product Catalog...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Product Catalog. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else if (subView() === 'girwa') {
-      @defer (on immediate) {
-        <app-girwa></app-girwa>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Girwa Ledger...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Girwa Ledger. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else if (subView() === 'purchases') {
-      @defer (on immediate) {
-        <app-purchases></app-purchases>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Purchases...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Purchases. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else if (subView() === 'suppliers') {
-      @defer (on immediate) {
-        <app-suppliers></app-suppliers>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Suppliers...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Suppliers. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else if (subView() === 'expenses') {
-      @defer (on immediate) {
-        <app-expenses></app-expenses>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Expenses...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Expenses. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else if (subView() === 'reports') {
-      @defer (on immediate) {
-        <app-reports></app-reports>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Reports...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Reports. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else if (subView() === 'settings') {
-      @defer (on immediate) {
-        <app-settings></app-settings>
-      } @placeholder {
-        <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Settings...</div>
-      } @error {
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-          <p class="text-sm font-semibold text-neutral-900">Unable to load Settings. Please reload to refresh app assets.</p>
-          <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-        </div>
-      }
-    } @else {
-      @switch (activeTab()) {
-        @case ('dashboard') {
-          <app-dashboard (tabNavigate)="onTabChange($any($event))" (openSubView)="onSubViewChange($event)"></app-dashboard>
-        }
-        @case ('inventory') {
-          @defer (on immediate) {
-            <app-inventory></app-inventory>
-          } @placeholder {
-            <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Inventory...</div>
-          } @error {
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-              <p class="text-sm font-semibold text-neutral-900">Unable to load Inventory. Please reload to refresh app assets.</p>
-              <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-            </div>
-          }
-        }
-        @case ('sales') {
-          @defer (on immediate) {
-            <app-sales></app-sales>
-          } @placeholder {
-            <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Sales...</div>
-          } @error {
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-              <p class="text-sm font-semibold text-neutral-900">Unable to load Sales. Please reload to refresh app assets.</p>
-              <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-            </div>
-          }
-        }
-        @case ('customers') {
-          @defer (on immediate) {
-            <app-customers></app-customers>
-          } @placeholder {
-            <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Customers...</div>
-          } @error {
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-              <p class="text-sm font-semibold text-neutral-900">Unable to load Customers. Please reload to refresh app assets.</p>
-              <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-            </div>
-          }
-        }
-        @case ('more') {
-          @defer (on immediate) {
-            <app-more (selectSubView)="onSubViewChange($event)"></app-more>
-          } @placeholder {
-            <div class="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Loading Menu...</div>
-          } @error {
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center space-y-3">
-              <p class="text-sm font-semibold text-neutral-900">Unable to load Menu. Please reload to refresh app assets.</p>
-              <button type="button" (click)="reloadApp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">Reload App</button>
-            </div>
-          }
-        }
-      }
-    }
+      <router-outlet></router-outlet>
     </div>
   </main>
 

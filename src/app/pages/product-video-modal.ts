@@ -153,7 +153,7 @@ import { Product } from '../models/jewellery.model';
                 [alt]="currentProduct().name"
                 referrerpolicy="no-referrer"
                 class="w-full h-full object-cover opacity-55" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex flex-col items-center justify-center p-4 text-center">
+              <div class="absolute inset-0 bg-black/55 flex flex-col items-center justify-center p-4 text-center">
                 <div class="w-11 h-11 rounded-full bg-amber-500 text-neutral-950 flex items-center justify-center mb-2 shadow-lg">
                   <span class="material-icons text-2xl">videocam</span>
                 </div>

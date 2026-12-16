@@ -3,17 +3,120 @@ import { CommonModule } from '@angular/common';
 import { JewelleryService } from '../services/jewellery.service';
 import { SaleModal } from './sale-modal';
 import { InvoiceModal } from './invoice-modal';
+import { InvoiceDocument } from './invoice-document';
 import { SalesTrendChart } from '../components/sales-trend-chart';
 import { Sale } from '../models/jewellery.model';
+import { TablePagination } from '../components/table-pagination';
+import { paginateItems } from '../utils/table';
+
+type SaleColumn = 'invoice' | 'customer' | 'items' | 'payment' | 'subtotal' | 'gst' | 'grandTotal';
+type SortDirection = 'asc' | 'desc';
 
 @Component({
   selector: 'app-sales',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, SaleModal, InvoiceModal, SalesTrendChart],
+  imports: [CommonModule, SaleModal, InvoiceModal, InvoiceDocument, SalesTrendChart, TablePagination],
   template: `
-    <div class="space-y-3 lg:space-y-2.5 pb-24 lg:pb-6 relative min-h-[75vh]">
+    <div class="sales-page-shell space-y-3 lg:space-y-2.5 pb-24 lg:pb-6 relative min-h-[75vh]">
 
+      <section class="bg-white rounded-2xl border border-neutral-200 shadow-xs p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-icons text-amber-600">picture_as_pdf</span>
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Bulk invoice PDF</h2>
+              <p class="text-[11px] text-neutral-500">Prepare invoices by month or year to share with your CA.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="toggleExport()"
+            class="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-neutral-800 inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="material-icons" [style.fontSize.px]="15">{{ exportOpen() ? 'close' : 'file_download' }}</span>
+            {{ exportOpen() ? 'Close export' : 'Prepare PDF' }}
+          </button>
+        </div>
+
+        @if (exportOpen()) {
+          <div class="mt-3 border-t border-neutral-100 pt-3 flex flex-wrap items-end gap-3">
+            <label class="text-[11px] font-semibold text-neutral-600">
+              Period
+              <select
+                class="mt-1 block rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs text-neutral-900"
+                [value]="exportPeriod()"
+                (change)="onExportPeriodChange($event)">
+                <option value="month">Month-wise</option>
+                <option value="year">Year-wise</option>
+              </select>
+            </label>
+            @if (exportPeriod() === 'month') {
+              <label class="text-[11px] font-semibold text-neutral-600">
+                Month
+                <select
+                  class="mt-1 block rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs text-neutral-900"
+                  [value]="exportMonth()"
+                  (change)="onExportMonthChange($event)">
+                  @for (month of months; track month.value) {
+                    <option [value]="month.value">{{ month.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <label class="text-[11px] font-semibold text-neutral-600">
+              Year
+              <select
+                class="mt-1 block rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs text-neutral-900"
+                [value]="exportYear()"
+                (change)="onExportYearChange($event)">
+                @for (year of availableYears(); track year) {
+                  <option [value]="year">{{ year }}</option>
+                }
+              </select>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-neutral-600">
+                @if (selectedSales().length > 0) {
+                  {{ selectedSales().length }} selected invoice{{ selectedSales().length === 1 ? '' : 's' }}
+                } @else {
+                  {{ exportSales().length }} invoice{{ exportSales().length === 1 ? '' : 's' }} ·
+                  {{ exportPeriodLabel() }}
+                }
+              </span>
+              <button
+                type="button"
+                (click)="printBulkInvoices()"
+                [disabled]="exportInvoices().length === 0"
+                class="rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-neutral-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer">
+                <span class="material-icons" [style.fontSize.px]="15">picture_as_pdf</span>
+                {{ selectedSales().length > 0 ? 'Print selected' : 'Print / Save PDF' }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <div class="bg-white rounded-xl border border-neutral-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-neutral-700 cursor-pointer">
+          <input
+            type="checkbox"
+            [checked]="allFilteredSalesSelected()"
+            [indeterminate]="someFilteredSalesSelected()"
+            [disabled]="filteredSales().length === 0"
+            (change)="toggleAllFilteredSales($event)"
+            class="h-4 w-4 accent-amber-500"
+            aria-label="Select all visible sales invoices" />
+          <span>Select all visible invoices ({{ filteredSales().length }})</span>
+        </label>
+        <div class="flex items-center gap-3 text-xs">
+          <span class="font-semibold text-neutral-600">{{ selectedSales().length }} selected</span>
+          @if (selectedSales().length > 0) {
+            <button type="button" (click)="clearSaleSelection()" class="font-semibold text-amber-700 hover:text-amber-900 cursor-pointer">
+              Clear selection
+            </button>
+          }
+        </div>
+      </div>
 
                 <!-- Desktop-Only Unified Search, Filter & Primary CTA Toolbar (>= 1024px) -->
       <div class="hidden lg:flex items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-neutral-200 shadow-xs">
@@ -29,7 +132,7 @@ import { Sale } from '../models/jewellery.model';
             @if (searchQuery()) {
               <button
                 type="button"
-                (click)="searchQuery.set('')"
+                (click)="clearSearch()"
                 class="text-neutral-400 hover:text-neutral-700 cursor-pointer shrink-0"
                 title="Clear Search">
                 <span class="material-icons leading-none" [style.fontSize.px]="15">close</span>
@@ -67,20 +170,29 @@ import { Sale } from '../models/jewellery.model';
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-neutral-50 border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                  <th class="pl-3 pr-2 py-2">Invoice # & Date</th>
-                  <th class="px-2 py-2">Customer</th>
-                  <th class="px-2 py-2">Jewellery Items</th>
-                  <th class="px-2 py-2 text-center">Payment</th>
-                  <th class="px-2 py-2 text-right">Subtotal / Disc</th>
-                  <th class="px-2 py-2 text-right">GST</th>
-                  <th class="px-2 py-2 text-right">Grand Total</th>
+                  <th class="pl-3 pr-1 py-2 w-8"><span class="sr-only">Select</span></th>
+                  <th class="pl-3 pr-2 py-2"><button type="button" (click)="toggleSort('invoice')" class="cursor-pointer">Invoice # & Date {{ sortIndicator('invoice') }}</button></th>
+                  <th class="px-2 py-2"><button type="button" (click)="toggleSort('customer')" class="cursor-pointer">Customer {{ sortIndicator('customer') }}</button></th>
+                  <th class="px-2 py-2"><button type="button" (click)="toggleSort('items')" class="cursor-pointer">Jewellery Items {{ sortIndicator('items') }}</button></th>
+                  <th class="px-2 py-2 text-center"><button type="button" (click)="toggleSort('payment')" class="cursor-pointer">Payment {{ sortIndicator('payment') }}</button></th>
+                  <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('subtotal')" class="cursor-pointer">Subtotal / Disc {{ sortIndicator('subtotal') }}</button></th>
+                  <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('gst')" class="cursor-pointer">GST {{ sortIndicator('gst') }}</button></th>
+                  <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('grandTotal')" class="cursor-pointer">Grand Total {{ sortIndicator('grandTotal') }}</button></th>
                   <th class="pl-2 pr-3 py-2 text-right">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-neutral-100 text-xs">
-                @for (sale of filteredSales(); track sale.id) {
+                @for (sale of visibleSales(); track sale.id) {
                   <tr class="hover:bg-amber-50/40 transition-colors">
-                    <td class="pl-3 pr-2 py-1.5 whitespace-nowrap leading-tight">
+                    <td class="pl-3 pr-1 py-1.5">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedSaleIds().has(sale.id)"
+                        (change)="onSaleSelectionChange(sale.id, $event)"
+                        class="h-4 w-4 accent-amber-500"
+                        [attr.aria-label]="'Select invoice ' + sale.invoiceNo" />
+                    </td>
+                    <td class="pl-2 pr-2 py-1.5 whitespace-nowrap leading-tight">
                       <div class="font-mono font-bold text-amber-700 text-[11px]">{{ sale.invoiceNo }}</div>
                       <div class="text-[10px] text-neutral-500">{{ sale.date }}</div>
                     </td>
@@ -132,14 +244,28 @@ import { Sale } from '../models/jewellery.model';
             </table>
           </div>
         </div>
+        <app-table-pagination
+          class="mt-2 hidden lg:block"
+          [page]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredSales().length"
+          (pageChange)="currentPage.set($event)"
+          (pageSizeChange)="onPageSizeChange($event)" />
 
         <!-- Mobile & Tablet Native Transaction List (< 1024px) -->
         <div class="lg:hidden bg-white rounded-3xl border border-neutral-200 shadow-xs divide-y divide-neutral-100 overflow-hidden">
-          @for (sale of filteredSales(); track sale.id) {
-            <button
-              type="button"
-              (click)="openInvoice(sale)"
-              class="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-amber-50/40 active:bg-amber-50/80 transition cursor-pointer group">
+          @for (sale of visibleSales(); track sale.id) {
+            <div class="w-full px-3.5 py-3 flex items-center gap-3">
+              <input
+                type="checkbox"
+                [checked]="selectedSaleIds().has(sale.id)"
+                (change)="onSaleSelectionChange(sale.id, $event)"
+                class="h-4 w-4 shrink-0 accent-amber-500"
+                [attr.aria-label]="'Select invoice ' + sale.invoiceNo" />
+              <button
+                type="button"
+                (click)="openInvoice(sale)"
+                class="min-w-0 flex-1 flex items-center justify-between gap-3 text-left hover:bg-amber-50/40 active:bg-amber-50/80 transition cursor-pointer group">
               <div class="flex items-center space-x-3 min-w-0 flex-1">
                 <div [class]="getModeIconClass(sale.paymentMode)"
                   class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border">
@@ -175,9 +301,17 @@ import { Sale } from '../models/jewellery.model';
                 </div>
                 <span class="material-icons text-neutral-400 group-hover:text-amber-600 transition" [style.fontSize.px]="18">chevron_right</span>
               </div>
-            </button>
+              </button>
+            </div>
           }
         </div>
+        <app-table-pagination
+          class="mt-2 block lg:hidden"
+          [page]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredSales().length"
+          (pageChange)="currentPage.set($event)"
+          (pageSizeChange)="onPageSizeChange($event)" />
       }
 
       <!-- Mobile Material 3 Floating Action Button (FAB) -->
@@ -199,6 +333,16 @@ import { Sale } from '../models/jewellery.model';
       @if (selectedInvoiceSale()) {
         <app-invoice-modal [sale]="selectedInvoiceSale()!" (dismiss)="selectedInvoiceSale.set(null)"></app-invoice-modal>
       }
+
+      @if (exportInvoices().length > 0) {
+        <section id="bulk-sales-print-root" aria-hidden="true">
+          @for (sale of exportInvoices(); track sale.id) {
+            <article class="bulk-invoice-page">
+              <app-invoice-document [sale]="sale" />
+            </article>
+          }
+        </section>
+      }
     </div>
   `
 })
@@ -211,14 +355,63 @@ export class Sales {
   readonly searchQuery = this.service.salesSearchQuery;
   readonly isSaleModalOpen = signal<boolean>(false);
   readonly selectedInvoiceSale = signal<Sale | null>(null);
+  readonly selectedSaleIds = signal<Set<string>>(new Set());
+  readonly sortColumn = signal<SaleColumn>('invoice');
+  readonly sortDirection = signal<SortDirection>('desc');
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(25);
+  readonly exportOpen = signal(false);
+  readonly exportPeriod = signal<'month' | 'year'>('month');
+  readonly exportMonth = signal(String(new Date().getMonth() + 1).padStart(2, '0'));
+  readonly exportYear = signal(new Date().getFullYear());
+  readonly months = [
+    { value: '01', label: 'January' },
+    { value: '02', label: 'February' },
+    { value: '03', label: 'March' },
+    { value: '04', label: 'April' },
+    { value: '05', label: 'May' },
+    { value: '06', label: 'June' },
+    { value: '07', label: 'July' },
+    { value: '08', label: 'August' },
+    { value: '09', label: 'September' },
+    { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' }
+  ];
+
+  readonly availableYears = computed(() => {
+    const years = new Set(this.service.sales()
+      .map(sale => sale.date.slice(0, 4))
+      .filter(year => /^\d{4}$/.test(year)));
+    years.add(String(this.exportYear()));
+    return [...years].map(Number).sort((a, b) => b - a);
+  });
+
+  readonly exportSales = computed(() => {
+    const year = String(this.exportYear());
+    const period = this.exportPeriod() === 'month'
+      ? `${year}-${this.exportMonth()}`
+      : year;
+    return this.service.sales()
+      .filter(sale => {
+        const saleDate = sale.date.slice(0, 10);
+        return /^\d{4}-\d{2}-\d{2}$/.test(saleDate) && saleDate.startsWith(period);
+      })
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date) || a.invoiceNo.localeCompare(b.invoiceNo));
+  });
+
+  readonly exportPeriodLabel = computed(() => {
+    if (this.exportPeriod() === 'year') return String(this.exportYear());
+    return `${this.months[Number(this.exportMonth()) - 1].label} ${this.exportYear()}`;
+  });
 
   readonly filteredSales = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();
     const mode = this.selectedPaymentMode();
-    return this.service.sales().filter(s => {
+    const filtered = this.service.sales().filter(s => {
       if (mode !== 'All' && s.paymentMode !== mode) return false;
-      if (!q) return true;
-      return (
+      return !q || (
         s.invoiceNo.toLowerCase().includes(q) ||
         s.customerName.toLowerCase().includes(q) ||
         s.customerPhone.toLowerCase().includes(q) ||
@@ -230,7 +423,47 @@ export class Sales {
         )
       );
     });
+
+    const column = this.sortColumn();
+    const direction = this.sortDirection();
+    return [...filtered].sort((a, b) => {
+      let result: number;
+      if (column === 'invoice') result = a.date.localeCompare(b.date) || a.invoiceNo.localeCompare(b.invoiceNo);
+      else if (column === 'customer') result = a.customerName.localeCompare(b.customerName);
+      else if (column === 'items') result = (a.items[0]?.productName ?? '').localeCompare(b.items[0]?.productName ?? '');
+      else if (column === 'payment') result = a.paymentMode.localeCompare(b.paymentMode);
+      else if (column === 'subtotal') result = a.subtotal - b.subtotal;
+      else if (column === 'gst') result = a.gstAmount - b.gstAmount;
+      else result = a.grandTotal - b.grandTotal;
+      return direction === 'asc' ? result : -result;
+    });
   });
+
+  readonly visibleSales = computed(() =>
+    paginateItems(this.filteredSales(), this.currentPage(), this.pageSize())
+  );
+
+  readonly selectedSales = computed(() => {
+    const selectedIds = this.selectedSaleIds();
+    return this.service.sales()
+      .filter(sale => selectedIds.has(sale.id))
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date) || a.invoiceNo.localeCompare(b.invoiceNo));
+  });
+
+  readonly allFilteredSalesSelected = computed(() => {
+    const visibleSales = this.filteredSales();
+    return visibleSales.length > 0 && visibleSales.every(sale => this.selectedSaleIds().has(sale.id));
+  });
+
+  readonly someFilteredSalesSelected = computed(() => {
+    const visibleSales = this.filteredSales();
+    return visibleSales.some(sale => this.selectedSaleIds().has(sale.id)) && !this.allFilteredSalesSelected();
+  });
+
+  readonly exportInvoices = computed(() =>
+    this.selectedSales().length > 0 ? this.selectedSales() : this.exportSales()
+  );
 
   readonly totalRevenue = computed(() =>
     this.filteredSales().reduce((sum, s) => sum + s.grandTotal, 0)
@@ -247,6 +480,135 @@ export class Sales {
   onSearchInput(event: Event) {
     const input = event.target as HTMLInputElement | null;
     this.searchQuery.set(input?.value ?? '');
+    this.currentPage.set(1);
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.currentPage.set(1);
+  }
+
+  toggleSort(column: SaleColumn): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.update(direction => direction === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+    this.currentPage.set(1);
+  }
+
+  sortIndicator(column: SaleColumn): string {
+    if (this.sortColumn() !== column) return '';
+    return this.sortDirection() === 'asc' ? '↑' : '↓';
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.currentPage.set(1);
+  }
+
+  onExportPeriodChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value;
+    if (value === 'month' || value === 'year') this.exportPeriod.set(value);
+  }
+
+  toggleExport() {
+    this.exportOpen.update(open => !open);
+  }
+
+  onExportMonthChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value;
+    if (value && this.months.some(month => month.value === value)) this.exportMonth.set(value);
+  }
+
+  onExportYearChange(event: Event) {
+    const value = Number((event.target as HTMLSelectElement | null)?.value);
+    if (Number.isInteger(value) && this.availableYears().includes(value)) this.exportYear.set(value);
+  }
+
+  onSaleSelectionChange(saleId: string, event: Event) {
+    const checked = (event.target as HTMLInputElement | null)?.checked ?? false;
+    this.selectedSaleIds.update(selectedIds => {
+      const next = new Set(selectedIds);
+      if (checked) next.add(saleId);
+      else next.delete(saleId);
+      return next;
+    });
+  }
+
+  toggleAllFilteredSales(event: Event) {
+    const checked = (event.target as HTMLInputElement | null)?.checked ?? false;
+    const visibleSales = this.filteredSales();
+    this.selectedSaleIds.update(selectedIds => {
+      const next = new Set(selectedIds);
+      for (const sale of visibleSales) {
+        if (checked) next.add(sale.id);
+        else next.delete(sale.id);
+      }
+      return next;
+    });
+  }
+
+  clearSaleSelection() {
+    this.selectedSaleIds.set(new Set());
+  }
+
+  printBulkInvoices() {
+    const sales = this.exportInvoices();
+    if (sales.length === 0) return;
+
+    const printRoot = document.getElementById('bulk-sales-print-root');
+    const invoiceCount = printRoot?.querySelectorAll('.bulk-invoice-page').length ?? 0;
+    if (!printRoot || invoiceCount !== sales.length) {
+      this.service.showToast('Unable to prepare all invoices for printing. Please try again.', 'error');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      this.service.showToast('Allow pop-ups to print the bulk invoices.', 'error');
+      return;
+    }
+
+    const printDocument = printWindow.document;
+    const base = printDocument.createElement('base');
+    base.href = document.baseURI;
+    printDocument.head.append(base);
+    printDocument.documentElement.setAttribute(
+      'data-theme',
+      document.documentElement.getAttribute('data-theme') ?? 'light'
+    );
+
+    for (const style of document.head.querySelectorAll('link[rel="stylesheet"], style')) {
+      const copy = style.cloneNode(true);
+      if (style instanceof HTMLLinkElement && copy instanceof HTMLLinkElement) copy.href = style.href;
+      printDocument.head.append(copy);
+    }
+
+    const period = this.exportPeriod() === 'month'
+      ? `${this.months[Number(this.exportMonth()) - 1].label} ${this.exportYear()}`
+      : String(this.exportYear());
+    printDocument.title = `Sales Invoices ${period}`;
+    printDocument.body.replaceChildren(printRoot.cloneNode(true));
+
+    const stylesheets = [...printDocument.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')];
+    const stylesLoaded = Promise.all(stylesheets.map(link => {
+      if (link.sheet) return Promise.resolve();
+      return new Promise<void>((resolve, reject) => {
+        link.addEventListener('load', () => resolve(), { once: true });
+        link.addEventListener('error', () => reject(new Error(`Failed to load print stylesheet: ${link.href}`)), { once: true });
+      });
+    }));
+
+    printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+    void stylesLoaded.then(() => {
+      printWindow.focus();
+      printWindow.print();
+    }, () => {
+      printWindow.close();
+      this.service.showToast('Unable to load invoice print styles. Please try again.', 'error');
+    });
   }
 
   getModeIcon(mode: Sale['paymentMode']): string {

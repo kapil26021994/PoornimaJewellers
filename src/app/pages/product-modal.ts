@@ -241,7 +241,7 @@ interface MarketingDesignOption {
                           [class.ring-amber-500/30]="imgUrl === imagePreview()"
                           [class.border-neutral-200]="imgUrl !== imagePreview()">
                           <img [src]="imgUrl" [alt]="'Selected jewellery photo ' + (idx + 1)" class="w-full h-full object-cover object-center block">
-                          <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none"></div>
+                          <div class="absolute inset-x-0 bottom-0 h-1/2 bg-black/45 pointer-events-none"></div>
 
                           @if (imgUrl === imagePreview()) {
                             <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-500 text-neutral-950 text-[8px] font-bold uppercase tracking-wide shadow-sm">
@@ -463,7 +463,7 @@ export class ProductModal implements OnInit {
       effectLabel: '3D Gold Halo',
       badge: 'ROYAL SIGNATURE',
       icon: 'flare',
-      swatchBg: 'linear-gradient(135deg, #1c1205 0%, #92400e 60%, #fde047 100%)',
+      swatchBg: '#b7791f',
       accentHex: '#f59e0b'
     },
     {
@@ -472,7 +472,7 @@ export class ProductModal implements OnInit {
       effectLabel: 'Bokeh Glow',
       badge: 'BRIDAL EDITION',
       icon: 'favorite',
-      swatchBg: 'linear-gradient(135deg, #3b0712 0%, #9f1239 60%, #fda4af 100%)',
+      swatchBg: '#7a1f2b',
       accentHex: '#fb7185'
     },
     {
@@ -481,7 +481,7 @@ export class ProductModal implements OnInit {
       effectLabel: 'Slide Wipe',
       badge: 'ATELIER CURATION',
       icon: 'style',
-      swatchBg: 'linear-gradient(135deg, #fafaf9 0%, #d6d3d1 55%, #57534e 100%)',
+      swatchBg: '#FFFFFF',
       accentHex: '#d97706'
     },
     {
@@ -490,7 +490,7 @@ export class ProductModal implements OnInit {
       effectLabel: 'Offer Pulse',
       badge: 'FESTIVE LAUNCH',
       icon: 'celebration',
-      swatchBg: 'linear-gradient(135deg, #064e3b 0%, #059669 55%, #fcd34d 100%)',
+      swatchBg: '#315c45',
       accentHex: '#34d399'
     },
     {
@@ -499,7 +499,7 @@ export class ProductModal implements OnInit {
       effectLabel: 'Crystal Rays',
       badge: 'PRISM SHOWCASE',
       icon: 'diamond',
-      swatchBg: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #67e8f9 100%)',
+      swatchBg: '#242220',
       accentHex: '#38bdf8'
     },
     {
@@ -508,7 +508,7 @@ export class ProductModal implements OnInit {
       effectLabel: 'Filmstrip',
       badge: 'SHOWROOM REEL',
       icon: 'theaters',
-      swatchBg: 'linear-gradient(135deg, #09090b 0%, #27272a 60%, #e4e4e7 100%)',
+      swatchBg: '#242220',
       accentHex: '#e4e4e7'
     }
   ];
@@ -572,7 +572,7 @@ export class ProductModal implements OnInit {
       purity: [prod?.purity || '916 Hallmarked', Validators.required],
       grossWeight: [prod?.grossWeight || 10.0, [Validators.required, Validators.min(0.1)]],
       netWeight: [prod?.netWeight || 9.5, [Validators.required, Validators.min(0.1)]],
-      jewelleryRate: [prod?.jewelleryRate ?? this.service.settings().goldRate22k, [Validators.required, Validators.min(1)]],
+      jewelleryRate: [prod?.jewelleryRate ?? this.service.settings().goldRate22k / 10, [Validators.required, Validators.min(1)]],
       makingCharges: [prod?.makingCharges || 2500],
       sellingPrice: [prod?.sellingPrice || 72000, [Validators.required, Validators.min(1)]],
       quantity: [prod?.quantity ?? 1, [Validators.required, Validators.min(0)]],

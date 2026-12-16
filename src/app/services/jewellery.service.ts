@@ -365,6 +365,105 @@ export class JewelleryService {
       paymentMode: 'UPI',
       date: JewelleryService.dateDaysAgo(6, '15:20'),
       status: 'Completed'
+    },
+    {
+      id: 's8',
+      invoiceNo: 'INV-2026-008',
+      customerName: 'Demo Customer - December 03',
+      customerPhone: '+91 90000 00008',
+      billType: 'GST',
+      items: [
+        {
+          productId: 'p1',
+          productName: 'Royal Bridal Gold Necklace Set',
+          productCode: 'JWL-G-1001',
+          quantity: 1,
+          grossWeight: 18.5,
+          netWeight: 17.2,
+          weight: 17.2,
+          unitPrice: 92000,
+          discount: 0,
+          total: 92000
+        }
+      ],
+      subtotal: 92000,
+      discountTotal: 0,
+      gstRate: 3,
+      gstAmount: 2760,
+      grandTotal: 94760,
+      paymentMode: 'UPI',
+      date: '2026-12-03 12:20',
+      status: 'Completed'
+    },
+    {
+      id: 's9',
+      invoiceNo: 'INV-2026-009',
+      customerName: 'Demo Customer - December 11',
+      customerPhone: '+91 90000 00009',
+      billType: 'GST',
+      items: [
+        {
+          productId: 'p3',
+          productName: 'Traditional Antique Jhumka Earrings',
+          productCode: 'JWL-G-1002',
+          quantity: 1,
+          grossWeight: 12.4,
+          netWeight: 11.8,
+          weight: 11.8,
+          unitPrice: 48500,
+          discount: 0,
+          total: 48500
+        },
+        {
+          productId: 'p4',
+          productName: 'Sterling Silver Filigree Payal (Anklets)',
+          productCode: 'JWL-S-3001',
+          quantity: 1,
+          grossWeight: 65,
+          netWeight: 60,
+          weight: 60,
+          unitPrice: 13500,
+          discount: 0,
+          total: 13500
+        }
+      ],
+      subtotal: 62000,
+      discountTotal: 0,
+      gstRate: 3,
+      gstAmount: 1860,
+      grandTotal: 63860,
+      paymentMode: 'Card',
+      date: '2026-12-11 16:45',
+      status: 'Completed'
+    },
+    {
+      id: 's10',
+      invoiceNo: 'INV-2026-010',
+      customerName: 'Demo Customer - December 15',
+      customerPhone: '+91 90000 00010',
+      billType: 'Estimate',
+      items: [
+        {
+          productId: 'p6',
+          productName: 'Zircon Designer Party Bracelet',
+          productCode: 'JWL-A-4001',
+          quantity: 2,
+          grossWeight: 24,
+          netWeight: 22,
+          weight: 22,
+          unitPrice: 7600,
+          discount: 0,
+          total: 15200
+        }
+      ],
+      subtotal: 15200,
+      discountTotal: 0,
+      gstRate: 0,
+      gstAmount: 0,
+      grandTotal: 15200,
+      paymentMode: 'Cash',
+      date: '2026-12-15 10:35',
+      status: 'Completed'
     }
   ]);
 
@@ -636,9 +735,9 @@ export class JewelleryService {
     address: 'Sarafa Bazar, Agar Malwa, Madhya Pradesh',
     gstin: '23BDNPS6412B1ZR',
     currency: '₹',
-    goldRate24k: 7580,
-    goldRate22k: 6950,
-    silverRate: 91.50,
+    goldRate24k: 75800,
+    goldRate22k: 69500,
+    silverRate: 915,
     gstPercentage: 3,
     defaultLowStockThreshold: 3,
     theme: 'blue-white'
@@ -749,8 +848,8 @@ export class JewelleryService {
           : theme === 'dark'
             ? '#09090b'
             : theme === 'blue-white'
-              ? '#1e3a8a'
-              : '#171717';
+                ? '#242220'
+                : '#FFFFFF';
       themeMeta.setAttribute('content', color);
     }
   }
@@ -763,7 +862,7 @@ export class JewelleryService {
         : theme === 'dark'
           ? 'Obsidian Dark'
           : theme === 'blue-white'
-            ? 'Royal Blue & White'
+            ? 'Pure White Heritage'
             : 'Light Classic';
     this.showToast(`Theme switched to ${label}.`);
   }
@@ -787,14 +886,14 @@ export class JewelleryService {
       ) {
         this.settingsSignal.update(current => ({
           ...current,
-          goldRate24k: data.goldRate24k,
-          goldRate22k: data.goldRate22k,
-          silverRate: data.silverRate
+          goldRate24k: data.goldRate24k * 10,
+          goldRate22k: data.goldRate22k * 10,
+          silverRate: data.silverRate * 10
         }));
         this.ratesLiveSourceSignal.set(true);
         this.ratesUpdatedAtSignal.set(data.updatedAt || new Date().toISOString());
         if (showFeedback) {
-          this.showToast(`Live rates updated: 24K ₹${data.goldRate24k}/g • 22K ₹${data.goldRate22k}/g`);
+          this.showToast(`Live rates updated: 24K ₹${data.goldRate24k * 10}/10g • 22K ₹${data.goldRate22k * 10}/10g`);
         }
       }
     } catch {

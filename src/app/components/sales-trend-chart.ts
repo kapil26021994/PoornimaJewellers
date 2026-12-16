@@ -12,7 +12,7 @@ import {
   signal
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { area, axisBottom, axisLeft, curveMonotoneX, line, max, scaleLinear, scalePoint, select } from 'd3';
+import { axisBottom, axisLeft, max, scaleBand, scaleLinear, select } from 'd3';
 import { JewelleryService } from '../services/jewellery.service';
 
 interface DailyRevenuePoint {
@@ -32,7 +32,7 @@ interface DailyRevenuePoint {
     <div class="bg-white rounded-3xl border border-neutral-200 shadow-xs p-3.5 sm:p-4 space-y-2.5">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <h3 class="font-bold text-neutral-900 text-sm flex items-center">
+          <h3 class="font-semibold text-neutral-900 text-sm flex items-center">
             <span class="material-icons text-amber-600 text-lg mr-1.5">show_chart</span>
             <span>7-Day Sales Revenue</span>
           </h3>
@@ -40,10 +40,10 @@ interface DailyRevenuePoint {
         </div>
 
         <div class="text-right shrink-0">
-          <div class="text-xs sm:text-sm font-extrabold text-neutral-950 tabular-nums">
+          <div class="text-xs sm:text-sm font-semibold text-neutral-950 tabular-nums">
             ₹{{ weeklyTotal() | number:'1.0-0' }}
           </div>
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200/70 text-[9px] font-bold text-amber-800">
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200/70 text-[9px] font-medium text-amber-800">
             {{ weeklyBillsCount() }} bills / 7d
           </span>
         </div>
@@ -58,7 +58,7 @@ interface DailyRevenuePoint {
           </div>
           <div class="flex items-center space-x-2.5 tabular-nums">
             <span class="text-neutral-400 text-[10px]">{{ pt.count }} {{ pt.count === 1 ? 'bill' : 'bills' }}</span>
-            <span class="font-extrabold text-amber-300">₹{{ pt.revenue | number:'1.0-0' }}</span>
+            <span class="font-semibold text-amber-300">₹{{ pt.revenue | number:'1.0-0' }}</span>
           </div>
         </div>
       }
@@ -178,14 +178,12 @@ export class SalesTrendChart implements AfterViewInit {
       : isDark
         ? '#2e2e36'
         : isBlueWhite
-          ? '#dbeafe'
+          ? '#E7E5E4'
           : '#e5e5e5';
-    const axisTextColor = isGoldLuxury ? '#fcd34d' : isDark ? '#a1a1aa' : isBlueWhite ? '#475569' : '#737373';
-    const todayTextColor = isGoldLuxury ? '#ffffff' : isDark ? '#fbbf24' : isBlueWhite ? '#1d4ed8' : '#b45309';
-    const lineStrokeColor = isGoldLuxury ? '#fde047' : isDark ? '#fbbf24' : isBlueWhite ? '#2563eb' : '#d97706';
-    const gradientColor = isBlueWhite ? '#3b82f6' : '#f59e0b';
-    const activeDotFill = isGoldLuxury ? '#ffffff' : isDark ? '#fbbf24' : isBlueWhite ? '#1e3a8a' : '#171717';
-    const idleDotFill = isGoldLuxury ? '#0d0c09' : isDark ? '#18181b' : '#ffffff';
+    const axisTextColor = isGoldLuxury ? '#fcd34d' : isDark ? '#a1a1aa' : isBlueWhite ? '#57534E' : '#737373';
+    const todayTextColor = isGoldLuxury ? '#ffffff' : isDark ? '#fbbf24' : isBlueWhite ? '#315c45' : '#7a1f2b';
+    const barColor = isBlueWhite ? '#315c45' : '#7a1f2b';
+    const activeBarColor = isGoldLuxury ? '#fde047' : isDark ? '#fbbf24' : isBlueWhite ? '#315c45' : '#7a1f2b';
 
     const totalWidth = Math.max(container.clientWidth || 320, 260);
     const totalHeight = container.clientHeight || 176;
@@ -202,26 +200,15 @@ export class SalesTrendChart implements AfterViewInit {
       .attr('viewBox', `0 0 ${totalWidth} ${totalHeight}`)
       .style('overflow', 'visible');
 
-    const defs = svg.append('defs');
-    const gradient = defs
-      .append('linearGradient')
-      .attr('id', 'salesTrendAmberGrad')
-      .attr('x1', '0%')
-      .attr('y1', '0%')
-      .attr('x2', '0%')
-      .attr('y2', '100%');
-    gradient.append('stop').attr('offset', '0%').attr('stop-color', gradientColor).attr('stop-opacity', 0.34);
-    gradient.append('stop').attr('offset', '100%').attr('stop-color', gradientColor).attr('stop-opacity', 0.02);
-
     const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
     const maxRevenue = max(data, d => d.revenue) ?? 0;
     const yMax = maxRevenue > 0 ? maxRevenue * 1.18 : 100000;
 
-    const x = scalePoint<string>()
+    const x = scaleBand<string>()
       .domain(data.map(d => d.dateKey))
       .range([0, width])
-      .padding(0.25);
+      .padding(0.3);
 
     const y = scaleLinear().domain([0, yMax]).nice().range([height, 0]);
 
@@ -270,57 +257,17 @@ export class SalesTrendChart implements AfterViewInit {
       .style('font-size', '10px')
       .style('font-weight', key => (key === data[data.length - 1]?.dateKey ? '700' : '600'));
 
-    // Area fill under curve
-    const areaGen = area<DailyRevenuePoint>()
-      .x(d => x(d.dateKey) ?? 0)
-      .y0(height)
-      .y1(d => y(d.revenue))
-      .curve(curveMonotoneX);
-
-    g.append('path')
-      .datum(data)
-      .attr('fill', 'url(#salesTrendAmberGrad)')
-      .attr('d', areaGen);
-
-    // Line curve
-    const lineGen = line<DailyRevenuePoint>()
-      .x(d => x(d.dateKey) ?? 0)
-      .y(d => y(d.revenue))
-      .curve(curveMonotoneX);
-
-    g.append('path')
-      .datum(data)
-      .attr('fill', 'none')
-      .attr('stroke', lineStrokeColor)
-      .attr('stroke-width', 2.5)
-      .attr('stroke-linecap', 'round')
-      .attr('d', lineGen);
-
-    // Interactive Data Dots + Hit Targets
     const selectedIdx = this.hoveredIndex() ?? data.length - 1;
-    const pointsGroup = g.append('g');
-
-    pointsGroup
-      .selectAll('circle.dot')
+    g.selectAll('rect.bar')
       .data(data)
-      .join('circle')
-      .attr('class', 'dot')
-      .attr('cx', d => x(d.dateKey) ?? 0)
-      .attr('cy', d => y(d.revenue))
-      .attr('r', (_d, i) => (i === selectedIdx ? 5 : 3.5))
-      .attr('fill', (_d, i) => (i === selectedIdx ? activeDotFill : idleDotFill))
-      .attr('stroke', lineStrokeColor)
-      .attr('stroke-width', (_d, i) => (i === selectedIdx ? 2.5 : 2));
-
-    pointsGroup
-      .selectAll('circle.hit')
-      .data(data)
-      .join('circle')
-      .attr('class', 'hit')
-      .attr('cx', d => x(d.dateKey) ?? 0)
-      .attr('cy', d => y(d.revenue))
-      .attr('r', 16)
-      .attr('fill', 'transparent')
+      .join('rect')
+      .attr('class', 'bar')
+      .attr('x', d => x(d.dateKey) ?? 0)
+      .attr('y', d => y(d.revenue))
+      .attr('width', x.bandwidth())
+      .attr('height', d => height - y(d.revenue))
+      .attr('rx', 4)
+      .attr('fill', (_d, i) => (i === selectedIdx ? activeBarColor : barColor))
       .style('cursor', 'pointer')
       .on('mouseenter', (_event, d) => {
         const idx = data.findIndex(item => item.dateKey === d.dateKey);
