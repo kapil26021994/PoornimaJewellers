@@ -160,6 +160,7 @@ export interface GirwaInterestPayment {
 
 export interface GirwaRecord {
   id: string;
+  customerId?: string;
   girwaNo: string; // e.g. "GRV-2026-001"
   customerName: string;
   customerPhone: string;

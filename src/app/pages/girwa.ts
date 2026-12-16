@@ -10,6 +10,19 @@ import { paginateItems } from '../utils/table';
 
 type GirwaSortColumn = 'entry' | 'customer' | 'collateral' | 'principal' | 'interest' | 'settlement' | 'status';
 type SortDirection = 'asc' | 'desc';
+type GirwaCustomerPreset = Pick<GirwaRecord, 'customerId' | 'customerName' | 'customerPhone' | 'customerAddress'>;
+
+interface GirwaCustomerGroup {
+  key: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress?: string;
+  records: GirwaRecord[];
+  activeCount: number;
+  totalPrincipal: number;
+  totalInterestPaid: number;
+  totalOutstanding: number;
+}
 
 @Component({
   selector: 'app-girwa',
@@ -213,7 +226,7 @@ type SortDirection = 'asc' | 'desc';
           </button>
         </div>
       } @else {
-        <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs">
+        <section class="hidden overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs lg:block">
           <div class="flex flex-col gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 class="text-sm font-extrabold text-neutral-900">Girwa Records</h3>
@@ -250,6 +263,7 @@ type SortDirection = 'asc' | 'desc';
               <tbody class="divide-y divide-neutral-100">
           @for (record of visibleRecords(); track record.id) {
             @let fin = service.calculateGirwaFinancials(record);
+                @let customerGroup = getCustomerGroup(record);
               <tr class="group transition-colors hover:bg-amber-50/40">
                 <td class="sticky left-0 z-10 border-r border-neutral-100 bg-white px-4 py-3 align-middle group-hover:bg-amber-50">
                   <div class="font-mono text-xs font-extrabold text-neutral-900">#{{ record.girwaNo }}</div>
@@ -258,6 +272,17 @@ type SortDirection = 'asc' | 'desc';
                 <td class="px-4 py-3 align-middle">
                   <div class="font-semibold text-neutral-900">{{ record.customerName }}</div>
                   <div class="mt-0.5 text-[10px] text-neutral-500">{{ record.customerPhone }}</div>
+                  @if (customerGroup && customerGroup.records.length > 1) {
+                    <button
+                      type="button"
+                      (click)="toggleCustomerHistory(record.id)"
+                      [attr.aria-expanded]="expandedCustomerHistoryIds().has(record.id)"
+                      [attr.aria-label]="(expandedCustomerHistoryIds().has(record.id) ? 'Hide' : 'Show') + ' history for ' + record.customerName"
+                      class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
+                      <span class="material-icons text-xs">history</span>
+                      {{ customerGroup.records.length }} entries · History
+                    </button>
+                  }
                 </td>
                 <td class="px-4 py-3 align-middle">
                   <div class="font-semibold text-neutral-800">{{ record.items.length }} pledged item(s)</div>
@@ -320,6 +345,52 @@ type SortDirection = 'asc' | 'desc';
                   </div>
                 </td>
               </tr>
+              @if (expandedCustomerHistoryIds().has(record.id) && customerGroup) {
+                <tr class="bg-amber-50/40">
+                  <td colspan="8" class="border-b border-neutral-200 px-4 py-4 sm:px-6">
+                    <section class="overflow-hidden rounded-xl border border-amber-200 bg-white">
+                      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 bg-amber-50 px-4 py-3">
+                        <div>
+                          <h3 class="text-xs font-extrabold text-neutral-900">{{ customerGroup.customerName }} · Complete Girwa history</h3>
+                          <p class="mt-0.5 text-[10px] text-neutral-600">{{ customerGroup.records.length }} entries · {{ customerGroup.activeCount }} active</p>
+                        </div>
+                        <button
+                          type="button"
+                          (click)="openNewGirwaForCustomer(customerGroup)"
+                          class="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-[10px] font-bold text-neutral-950 hover:bg-amber-400 cursor-pointer">
+                          <span class="material-icons text-sm">add</span>
+                          New Girwa for customer
+                        </button>
+                      </div>
+                      <div class="grid grid-cols-3 gap-3 border-b border-neutral-100 px-4 py-3 text-[10px]">
+                        <div><div class="text-neutral-500">Total principal</div><div class="mt-0.5 font-bold tabular-nums text-neutral-900">₹{{ customerGroup.totalPrincipal | number:'1.0-0' }}</div></div>
+                        <div><div class="text-neutral-500">Interest paid</div><div class="mt-0.5 font-bold tabular-nums text-emerald-800">₹{{ customerGroup.totalInterestPaid | number:'1.0-0' }}</div></div>
+                        <div><div class="text-neutral-500">Outstanding</div><div class="mt-0.5 font-bold tabular-nums text-amber-900">₹{{ customerGroup.totalOutstanding | number:'1.0-0' }}</div></div>
+                      </div>
+                      <div class="divide-y divide-neutral-100">
+                        @for (historyRecord of customerGroup.records; track historyRecord.id) {
+                          @let historyFinancials = service.calculateGirwaFinancials(historyRecord);
+                          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                            <div class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-1 text-[10px] sm:grid-cols-5">
+                              <div><span class="font-mono font-bold text-neutral-900">#{{ historyRecord.girwaNo }}</span><div class="text-neutral-500">{{ historyRecord.startDate }}</div></div>
+                              <div><span class="text-neutral-500">Status</span><div class="font-semibold text-neutral-800">{{ historyRecord.status }}</div></div>
+                              <div><span class="text-neutral-500">Principal</span><div class="font-semibold tabular-nums text-neutral-900">₹{{ historyRecord.loanAmount | number:'1.0-0' }}</div></div>
+                              <div><span class="text-neutral-500">Interest paid</span><div class="font-semibold tabular-nums text-neutral-900">₹{{ historyFinancials.totalInterestPaid | number:'1.0-0' }}</div></div>
+                              <div><span class="text-neutral-500">To settle</span><div class="font-semibold tabular-nums text-amber-900">₹{{ historyFinancials.totalPayableToRelease | number:'1.0-0' }}</div></div>
+                            </div>
+                            <div class="flex shrink-0 gap-1">
+                              <button type="button" (click)="openReceipt(historyRecord)" class="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 cursor-pointer" title="View receipt" aria-label="View receipt"><span class="material-icons text-sm">description</span></button>
+                              <button type="button" (click)="openInterestModal(historyRecord)" class="rounded-md p-1.5 text-amber-800 hover:bg-amber-100 cursor-pointer" title="Record interest payment or release" aria-label="Record payment or release"><span class="material-icons text-sm">payments</span></button>
+                              <button type="button" (click)="openEditModal(historyRecord)" class="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 cursor-pointer" title="Edit Girwa record" aria-label="Edit Girwa record"><span class="material-icons text-sm">edit</span></button>
+                              <button type="button" (click)="deleteRecord(historyRecord)" class="rounded-md p-1.5 text-rose-700 hover:bg-rose-50 cursor-pointer" title="Delete Girwa record" aria-label="Delete Girwa record"><span class="material-icons text-sm">delete</span></button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </section>
+                  </td>
+                </tr>
+              }
               @if (expandedRecordIds().has(record.id)) {
                 <tr class="bg-neutral-50">
                   <td [attr.id]="'girwa-details-' + record.id" colspan="8" class="border-b border-neutral-200 px-4 py-4 sm:px-6">
@@ -438,6 +509,124 @@ type SortDirection = 'asc' | 'desc';
             Scroll horizontally for more actions
           </div>
         </section>
+        <div class="space-y-3 lg:hidden">
+          @for (record of visibleRecords(); track record.id) {
+            @let fin = service.calculateGirwaFinancials(record);
+            @let customerGroup = getCustomerGroup(record);
+            <article class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs">
+              <div class="flex items-start justify-between gap-3 bg-neutral-50 px-4 py-3">
+                <div>
+                  <div class="font-mono text-sm font-extrabold text-neutral-900">#{{ record.girwaNo }}</div>
+                  <div class="mt-0.5 text-[11px] text-neutral-500">{{ record.startDate }}</div>
+                </div>
+                <span
+                  [class]="record.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : record.status === 'Released' ? 'bg-blue-50 text-blue-800' : 'bg-rose-50 text-rose-800'"
+                  class="rounded-full px-2.5 py-1 text-[10px] font-bold">
+                  {{ record.status }}
+                </span>
+              </div>
+
+              <div class="px-4 py-3">
+                <div class="text-sm font-bold text-neutral-900">{{ record.customerName }}</div>
+                <div class="mt-0.5 text-xs text-neutral-500">{{ record.customerPhone }}</div>
+                @if (customerGroup && customerGroup.records.length > 1) {
+                  <button
+                    type="button"
+                    (click)="toggleCustomerHistory(record.id)"
+                    [attr.aria-expanded]="expandedCustomerHistoryIds().has(record.id)"
+                    class="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
+                    <span class="material-icons text-xs">history</span>
+                    {{ customerGroup.records.length }} entries · {{ expandedCustomerHistoryIds().has(record.id) ? 'Hide history' : 'View history' }}
+                  </button>
+                }
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 border-y border-neutral-100 bg-neutral-50/70 px-4 py-3">
+                <div>
+                  <div class="text-[10px] text-neutral-500">Principal</div>
+                  <div class="mt-0.5 text-sm font-extrabold tabular-nums text-neutral-900">₹{{ record.loanAmount | number:'1.0-0' }}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-neutral-500">{{ record.status === 'Released' ? 'Settled' : 'To settle' }}</div>
+                  <div class="mt-0.5 text-sm font-extrabold tabular-nums text-amber-900">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-neutral-500">Pledged items</div>
+                  <div class="mt-0.5 text-xs font-semibold text-neutral-800">{{ record.items.length }} item(s) · {{ record.totalNetWeight | number:'1.2-3' }}g net</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-neutral-500">Interest</div>
+                  <div class="mt-0.5 text-xs font-semibold text-neutral-800">{{ record.interestRateMonthly }}% / mo · ₹{{ fin.totalInterestPaid | number:'1.0-0' }} paid</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 gap-2 border-t border-neutral-100 px-4 py-2.5">
+                <button type="button" (click)="openReceipt(record)" class="flex h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 cursor-pointer" title="Receipt" aria-label="View receipt">
+                  <span class="material-icons text-lg">description</span>
+                </button>
+                <button type="button" (click)="openInterestModal(record)" class="flex h-10 items-center justify-center rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer" title="Payment or settlement" aria-label="Record payment or settlement">
+                  <span class="material-icons text-lg">payments</span>
+                </button>
+                <button type="button" (click)="selectedRecordForDetails.set(record)" class="flex h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 cursor-pointer" title="Details" aria-label="View full details">
+                  <span class="material-icons text-lg">info</span>
+                </button>
+                <button type="button" (click)="openEditModal(record)" class="flex h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 cursor-pointer" title="Edit" aria-label="Edit Girwa record">
+                  <span class="material-icons text-lg">edit</span>
+                </button>
+                <button type="button" (click)="deleteRecord(record)" class="flex h-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 cursor-pointer" title="Delete" aria-label="Delete Girwa record">
+                  <span class="material-icons text-lg">delete</span>
+                </button>
+              </div>
+
+              @if (expandedCustomerHistoryIds().has(record.id) && customerGroup) {
+                <section class="border-t border-amber-200 bg-amber-50/50">
+                  <div class="flex items-center justify-between gap-2 px-4 py-3">
+                    <div>
+                      <h3 class="text-xs font-extrabold text-neutral-900">Complete Girwa history</h3>
+                      <p class="mt-0.5 text-[10px] text-neutral-600">{{ customerGroup.records.length }} entries · ₹{{ customerGroup.totalOutstanding | number:'1.0-0' }} outstanding</p>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="openNewGirwaForCustomer(customerGroup)"
+                      class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-2 text-[10px] font-bold text-neutral-950 hover:bg-amber-400 cursor-pointer">
+                      <span class="material-icons text-sm">add</span>
+                      New Girwa
+                    </button>
+                  </div>
+                  <div class="divide-y divide-amber-100">
+                    @for (historyRecord of customerGroup.records; track historyRecord.id) {
+                      @let historyFinancials = service.calculateGirwaFinancials(historyRecord);
+                      <div class="bg-white px-4 py-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <div>
+                            <div class="font-mono text-xs font-bold text-neutral-900">#{{ historyRecord.girwaNo }}</div>
+                            <div class="text-[10px] text-neutral-500">{{ historyRecord.startDate }}</div>
+                          </div>
+                          <span
+                            [class]="historyRecord.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : historyRecord.status === 'Released' ? 'bg-blue-50 text-blue-800' : 'bg-rose-50 text-rose-800'"
+                            class="rounded-full px-2 py-1 text-[9px] font-bold">
+                            {{ historyRecord.status }}
+                          </span>
+                        </div>
+                        <div class="mt-2 grid grid-cols-3 gap-2 text-[10px]">
+                          <div><div class="text-neutral-500">Principal</div><div class="font-bold text-neutral-900">₹{{ historyRecord.loanAmount | number:'1.0-0' }}</div></div>
+                          <div><div class="text-neutral-500">Interest paid</div><div class="font-bold text-neutral-900">₹{{ historyFinancials.totalInterestPaid | number:'1.0-0' }}</div></div>
+                          <div><div class="text-neutral-500">To settle</div><div class="font-bold text-amber-900">₹{{ historyFinancials.totalPayableToRelease | number:'1.0-0' }}</div></div>
+                        </div>
+                        <div class="mt-2 flex gap-1">
+                          <button type="button" (click)="openReceipt(historyRecord)" class="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 cursor-pointer" title="View receipt" aria-label="View receipt"><span class="material-icons text-sm">description</span></button>
+                          <button type="button" (click)="openInterestModal(historyRecord)" class="rounded-md p-1.5 text-amber-800 hover:bg-amber-100 cursor-pointer" title="Record interest payment or release" aria-label="Record payment or release"><span class="material-icons text-sm">payments</span></button>
+                          <button type="button" (click)="openEditModal(historyRecord)" class="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 cursor-pointer" title="Edit Girwa record" aria-label="Edit Girwa record"><span class="material-icons text-sm">edit</span></button>
+                          <button type="button" (click)="deleteRecord(historyRecord)" class="rounded-md p-1.5 text-rose-700 hover:bg-rose-50 cursor-pointer" title="Delete Girwa record" aria-label="Delete Girwa record"><span class="material-icons text-sm">delete</span></button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+            </article>
+          }
+        </div>
         <app-table-pagination
           class="mt-2 block"
           [page]="currentPage()"
@@ -452,6 +641,7 @@ type SortDirection = 'asc' | 'desc';
     @if (isCreateOrEditOpen()) {
       <app-girwa-modal
         [record]="selectedRecordForEdit()"
+        [customerPreset]="customerPreset()"
         (dismiss)="closeModal()"
         (saved)="onRecordSaved($event)">
       </app-girwa-modal>
@@ -644,6 +834,7 @@ export class Girwa {
   readonly sortDirection = signal<SortDirection>('desc');
   readonly currentPage = signal(1);
   readonly pageSize = signal(25);
+  readonly expandedCustomerHistoryIds = signal<Set<string>>(new Set());
   readonly releasedGirwaCount = computed(() =>
     this.service.girwa().filter(record => record.status === 'Released').length
   );
@@ -655,6 +846,7 @@ export class Girwa {
   readonly selectedRecordForEdit = signal<GirwaRecord | null>(null);
   readonly selectedRecordForDetails = signal<GirwaRecord | null>(null);
   readonly expandedRecordIds = signal<Set<string>>(new Set());
+  readonly customerPreset = signal<GirwaCustomerPreset | null>(null);
 
   readonly isReceiptOpen = signal<boolean>(false);
   readonly selectedRecordForReceipt = signal<GirwaRecord | null>(null);
@@ -713,6 +905,50 @@ export class Girwa {
     paginateItems(this.filteredRecords(), this.currentPage(), this.pageSize())
   );
 
+  readonly customerGroups = computed(() => {
+    const matchingKeys = new Set(this.filteredRecords().map(record => this.customerGroupKey(record)));
+    const groups = new Map<string, GirwaCustomerGroup>();
+
+    for (const record of this.service.girwa()) {
+      const key = this.customerGroupKey(record);
+      if (!matchingKeys.has(key)) continue;
+
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          key,
+          customerName: record.customerName,
+          customerPhone: record.customerPhone,
+          customerAddress: record.customerAddress,
+          records: [],
+          activeCount: 0,
+          totalPrincipal: 0,
+          totalInterestPaid: 0,
+          totalOutstanding: 0
+        };
+        groups.set(key, group);
+      }
+
+      const financials = this.service.calculateGirwaFinancials(record);
+      group.records.push(record);
+      group.activeCount += record.status === 'Active' ? 1 : 0;
+      group.totalPrincipal += record.loanAmount;
+      group.totalInterestPaid += financials.totalInterestPaid;
+      group.totalOutstanding += financials.totalPayableToRelease;
+    }
+
+    return [...groups.values()]
+      .map(group => ({
+        ...group,
+        records: group.records.sort((a, b) =>
+          b.startDate.localeCompare(a.startDate) || b.girwaNo.localeCompare(a.girwaNo)
+        )
+      }))
+      .sort((a, b) =>
+        (b.records[0]?.startDate ?? '').localeCompare(a.records[0]?.startDate ?? '')
+      );
+  });
+
   onSearchInput(event: Event) {
     const val = (event.target as HTMLInputElement).value;
     this.searchQuery.set(val);
@@ -744,6 +980,41 @@ export class Girwa {
     this.currentPage.set(1);
   }
 
+  getCustomerGroup(record: GirwaRecord): GirwaCustomerGroup | null {
+    const key = this.customerGroupKey(record);
+    return this.customerGroups().find(group => group.key === key) ?? null;
+  }
+
+  toggleCustomerHistory(recordId: string): void {
+    this.expandedCustomerHistoryIds.update(expandedIds => {
+      const next = new Set(expandedIds);
+      if (next.has(recordId)) next.delete(recordId);
+      else next.add(recordId);
+      return next;
+    });
+  }
+
+  private customerGroupKey(record: GirwaRecord): string {
+    if (record.customerId) return `customer:${record.customerId}`;
+
+    const digits = record.customerPhone.replace(/\D/g, '');
+    const phone = digits.length > 10 ? digits.slice(-10) : digits;
+    if (phone.length >= 7) {
+      const matchingCustomer = this.service.customers().find(customer => {
+        const customerDigits = customer.phone.replace(/\D/g, '');
+        return (customerDigits.length > 10 ? customerDigits.slice(-10) : customerDigits) === phone;
+      });
+      if (matchingCustomer) return `customer:${matchingCustomer.id}`;
+      return `phone:${phone}`;
+    }
+
+    const normalizedName = record.customerName.trim().toLowerCase().replace(/\s+/g, ' ');
+    const matchingCustomer = this.service.customers().find(customer =>
+      customer.name.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedName
+    );
+    return matchingCustomer ? `customer:${matchingCustomer.id}` : `name:${normalizedName}`;
+  }
+
   toggleRecordDetails(recordId: string) {
     this.expandedRecordIds.update(expandedIds => {
       const nextExpandedIds = new Set(expandedIds);
@@ -770,10 +1041,24 @@ export class Girwa {
 
   openCreateModal() {
     this.selectedRecordForEdit.set(null);
+    this.customerPreset.set(null);
+    this.isCreateOrEditOpen.set(true);
+  }
+
+  openNewGirwaForCustomer(group: GirwaCustomerGroup): void {
+    const latestRecord = group.records[0];
+    this.selectedRecordForEdit.set(null);
+    this.customerPreset.set({
+      customerId: latestRecord.customerId,
+      customerName: group.customerName,
+      customerPhone: group.customerPhone,
+      customerAddress: latestRecord.customerAddress
+    });
     this.isCreateOrEditOpen.set(true);
   }
 
   openEditModal(record: GirwaRecord) {
+    this.customerPreset.set(null);
     this.selectedRecordForEdit.set(record);
     this.isCreateOrEditOpen.set(true);
   }
@@ -781,6 +1066,7 @@ export class Girwa {
   closeModal() {
     this.isCreateOrEditOpen.set(false);
     this.selectedRecordForEdit.set(null);
+    this.customerPreset.set(null);
   }
 
   onRecordSaved(record: GirwaRecord) {

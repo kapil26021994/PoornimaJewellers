@@ -45,6 +45,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
               @if (!isEditMode() && existingCustomers().length > 0) {
                 <div class="relative">
                   <select
+                    [value]="form.controls.customerId.value ?? ''"
                     (change)="onSelectExistingCustomer($event)"
                     class="px-2 py-1 text-[11px] bg-white border border-neutral-300 rounded-md text-neutral-700 focus:border-amber-500 outline-none">
                     <option value="">-- Choose Registered Customer --</option>
@@ -62,6 +63,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                 <input
                   type="text"
                   formControlName="customerName"
+                  (input)="clearCustomerLink()"
                   placeholder="e.g. Ramesh Kumar"
                   class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
               </div>
@@ -71,6 +73,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                 <input
                   type="tel"
                   formControlName="customerPhone"
+                  (input)="clearCustomerLink()"
                   placeholder="e.g. 9876543210"
                   class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
               </div>
@@ -391,6 +394,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
 export class GirwaModal implements OnInit {
   readonly service = inject(JewelleryService);
   readonly record = input<GirwaRecord | null>(null);
+  readonly customerPreset = input<Pick<GirwaRecord, 'customerId' | 'customerName' | 'customerPhone' | 'customerAddress'> | null>(null);
   readonly dismiss = output<void>();
   readonly saved = output<GirwaRecord>();
 
@@ -416,6 +420,7 @@ export class GirwaModal implements OnInit {
   });
 
   readonly form = new FormGroup({
+    customerId: new FormControl<string | null>(null),
     customerName: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
     customerPhone: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
     customerAddress: new FormControl<string>('', { nonNullable: true }),
@@ -438,6 +443,7 @@ export class GirwaModal implements OnInit {
     const existing = this.record();
     if (existing) {
       this.form.patchValue({
+        customerId: existing.customerId ?? this.findCustomerIdByPhone(existing.customerPhone) ?? null,
         customerName: existing.customerName,
         customerPhone: existing.customerPhone,
         customerAddress: existing.customerAddress || '',
@@ -455,7 +461,15 @@ export class GirwaModal implements OnInit {
         this.itemsArray.push(this.createItemFormGroup(item));
       });
     } else {
-      // Default 1 item
+      const preset = this.customerPreset();
+      if (preset) {
+        this.form.patchValue({
+          customerId: preset.customerId ?? this.findCustomerIdByPhone(preset.customerPhone) ?? null,
+          customerName: preset.customerName,
+          customerPhone: preset.customerPhone,
+          customerAddress: preset.customerAddress || ''
+        });
+      }
       this.addPledgedItem();
     }
   }
@@ -484,15 +498,33 @@ export class GirwaModal implements OnInit {
 
   onSelectExistingCustomer(event: Event) {
     const custId = (event.target as HTMLSelectElement).value;
-    if (!custId) return;
+    if (!custId) {
+      this.clearCustomerLink();
+      return;
+    }
     const cust = this.service.customers().find(c => c.id === custId);
     if (cust) {
       this.form.patchValue({
+        customerId: cust.id,
         customerName: cust.name,
         customerPhone: cust.phone,
         customerAddress: cust.address || ''
       });
     }
+  }
+
+  clearCustomerLink(): void {
+    this.form.controls.customerId.setValue(null);
+  }
+
+  private findCustomerIdByPhone(phone: string): string | undefined {
+    const digits = phone.replace(/\D/g, '');
+    const normalizedPhone = digits.length > 10 ? digits.slice(-10) : digits;
+    if (normalizedPhone.length < 7) return undefined;
+    return this.service.customers().find(customer => {
+      const customerDigits = customer.phone.replace(/\D/g, '');
+      return (customerDigits.length > 10 ? customerDigits.slice(-10) : customerDigits) === normalizedPhone;
+    })?.id;
   }
 
   onMetalTypeChange(index: number) {
@@ -610,6 +642,7 @@ export class GirwaModal implements OnInit {
     const existing = this.record();
     if (existing) {
       this.service.updateGirwa(existing.id, {
+        customerId: val.customerId || this.findCustomerIdByPhone(val.customerPhone),
         customerName: val.customerName,
         customerPhone: val.customerPhone,
         customerAddress: val.customerAddress || undefined,
@@ -629,6 +662,7 @@ export class GirwaModal implements OnInit {
       this.dismiss.emit();
     } else {
       const created = this.service.addGirwa({
+        customerId: val.customerId || this.findCustomerIdByPhone(val.customerPhone),
         customerName: val.customerName,
         customerPhone: val.customerPhone,
         customerAddress: val.customerAddress || undefined,
