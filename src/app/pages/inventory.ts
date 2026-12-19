@@ -19,30 +19,6 @@ type SortDirection = 'asc' | 'desc';
   imports: [CommonModule, ProductModal, ScannerModal, BulkMakingModal, WhatsappShareModal, ProductVideoModal, TablePagination],
   template: `
     <div class="space-y-3 lg:space-y-2.5 pb-28 lg:pb-6 relative">
-      <!-- Contextual Bulk Selection Bar -->
-      @if (selectionMode()) {
-        <div class="bg-neutral-900 text-white p-4 rounded-3xl shadow-md border border-amber-500/40 flex items-center justify-between gap-2 sticky top-0 z-30">
-          <div class="flex items-center space-x-2.5">
-            <button (click)="exitSelectionMode()" type="button"
-              class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 flex items-center justify-center transition cursor-pointer" title="Exit Selection Mode">
-              <span class="material-icons text-base">close</span>
-            </button>
-            <div>
-              <div class="text-sm font-bold text-white">{{ selectedCount() }} Selected</div>
-              <div class="text-[10px] text-amber-300">Select products with their checkboxes</div>
-            </div>
-          </div>
-
-          <div class="flex items-center space-x-2">
-            <button (click)="toggleSelectAllFiltered()" type="button"
-              class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer flex items-center space-x-1">
-              <span class="material-icons text-sm">{{ allFilteredSelected() ? 'deselect' : 'select_all' }}</span>
-              <span>{{ allFilteredSelected() ? 'Deselect All' : 'Select All' }}</span>
-            </button>
-          </div>
-        </div>
-      }
-
       <!-- Search, Scan & Select Bar -->
       <div class="bg-white p-3 rounded-3xl shadow-sm border border-neutral-200">
         <div class="flex items-center space-x-1.5">
@@ -66,60 +42,20 @@ type SortDirection = 'asc' | 'desc';
             <span>Scan</span>
           </button>
 
-          <button (click)="toggleSelectionMode()" type="button"
-            [class]="selectionMode() ? 'bg-amber-500 text-neutral-950 border-amber-500' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border-neutral-200'"
-            class="px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center space-x-1 transition cursor-pointer active:scale-95 shrink-0"
-            title="Bulk Select Items">
-            <span class="material-icons text-base">checklist</span>
-            <span>{{ selectionMode() ? 'Done' : 'Select' }}</span>
-          </button>
-
           <button (click)="openAddModal()" type="button"
             class="hidden lg:inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[11px] font-bold shadow-xs transition cursor-pointer shrink-0">
             <span class="material-icons text-sm">add</span>
             <span>Add Product</span>
           </button>
-        </div>
-
-        <!-- Low-Stock Status & Threshold Setting Bar -->
-        <div class="mt-2.5 pt-2.5 border-t border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center space-x-2">
-            <button
-              type="button"
-              (click)="toggleLowStockFilter()"
-              [class]="onlyLowStock()
-                ? 'bg-red-600 text-white border-red-600 shadow-xs'
-                : (service.lowStockProducts().length > 0
-                    ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200')"
-              class="px-2.5 py-1 rounded-full border text-[11px] font-bold flex items-center space-x-1 transition cursor-pointer active:scale-95">
-              <span class="material-icons" [style.fontSize.px]="14">
-                {{ service.lowStockProducts().length > 0 ? 'warning' : 'check_circle' }}
-              </span>
-              @if (service.lowStockProducts().length > 0) {
-                <span>
-                  {{ service.lowStockProducts().length }} Low Stock{{ onlyLowStock() ? ' (Filtered)' : '' }}
-                </span>
-              } @else {
-                <span>All Stock Healthy</span>
-              }
-            </button>
-
-            <span class="hidden lg:inline-block text-[11px] font-semibold text-neutral-500 tabular-nums">
-              Showing {{ filteredProducts().length }} of {{ service.products().length }} SKUs
-            </span>
-          </div>
-
-          <button
-            type="button"
-            (click)="toggleThresholdPanel()"
-            [class]="isThresholdPanelOpen() ? 'bg-neutral-900 text-amber-300 border-neutral-900' : 'bg-neutral-50 hover:bg-neutral-100 text-neutral-700 border-neutral-200'"
-            class="px-2.5 py-1 rounded-full border text-[11px] font-bold flex items-center space-x-1 transition cursor-pointer active:scale-95">
-            <span class="material-icons" [style.fontSize.px]="14">tune</span>
-            <span>Min Limit: {{ service.settings().defaultLowStockThreshold }} pcs</span>
+          <button (click)="isBulkDeleteConfirmOpen.set(true)" type="button"
+            [disabled]="selectedCount() === 0"
+            class="hidden lg:inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:border-neutral-200 text-white text-[11px] font-bold shadow-xs transition cursor-pointer shrink-0 disabled:cursor-not-allowed">
+            <span class="material-icons text-sm">delete</span>
+            <span>Delete{{ selectedCount() > 0 ? ' (' + selectedCount() + ')' : '' }}</span>
           </button>
         </div>
 
+        <!-- Low-Stock Status & Threshold Setting Bar -->
         @if (isThresholdPanelOpen()) {
           <div class="mt-2.5 p-3 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -183,16 +119,15 @@ type SortDirection = 'asc' | 'desc';
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-neutral-50 border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                  @if (selectionMode()) {
-                    <th class="pl-3 pr-1.5 py-2 w-8">
-                      <input
-                        type="checkbox"
-                        aria-label="Select all filtered products"
-                        [checked]="allFilteredSelected()"
-                        (change)="toggleSelectAllFiltered()"
-                        class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer" />
-                    </th>
-                  }
+                  <th class="pl-3 pr-1.5 py-2 w-8">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all filtered products"
+                      [checked]="allFilteredSelected()"
+                      [indeterminate]="someFilteredSelected()"
+                      (change)="toggleSelectAllFiltered()"
+                      class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer" />
+                  </th>
                   <th class="pl-3 pr-2 py-2"><button type="button" (click)="toggleSort('product')" class="cursor-pointer">Product & SKU {{ sortIndicator('product') }}</button></th>
                   <th class="px-2 py-2"><button type="button" (click)="toggleSort('category')" class="cursor-pointer">Category / Purity {{ sortIndicator('category') }}</button></th>
                   <th class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('netWeight')" class="cursor-pointer">Weight {{ sortIndicator('netWeight') }}</button></th>
@@ -205,16 +140,14 @@ type SortDirection = 'asc' | 'desc';
               <tbody class="divide-y divide-neutral-100 text-xs">
                 @for (prod of visibleProducts(); track prod.id) {
                   <tr [class]="getTableRowClass(prod)" class="transition-colors group">
-                    @if (selectionMode()) {
-                      <td class="pl-3 pr-1.5 py-1.5">
-                        <input
-                          type="checkbox"
-                          [attr.aria-label]="'Select ' + prod.name"
-                          [checked]="isSelected(prod.id)"
-                          (change)="toggleProductSelection(prod.id)"
-                          class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer" />
-                      </td>
-                    }
+                    <td class="pl-3 pr-1.5 py-1.5">
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Select ' + prod.name"
+                        [checked]="isSelected(prod.id)"
+                        (change)="toggleProductSelection(prod.id)"
+                        class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer" />
+                    </td>
                     <td class="pl-3 pr-2 py-1.5">
                       <div class="flex items-center space-x-2 min-w-0">
                         <img
@@ -309,6 +242,18 @@ type SortDirection = 'asc' | 'desc';
           (pageSizeChange)="onPageSizeChange($event)" />
 
         <!-- Mobile & Tablet Card Grid (< 1024px) -->
+        <div class="lg:hidden mb-2 flex items-center justify-between bg-white border border-neutral-200 rounded-xl px-3 py-2">
+          <label class="inline-flex items-center gap-2 text-[11px] font-bold text-neutral-700 cursor-pointer">
+            <input
+              type="checkbox"
+              [checked]="allFilteredSelected()"
+              [indeterminate]="someFilteredSelected()"
+              (change)="toggleSelectAllFiltered()"
+              class="h-4 w-4 accent-amber-500"
+              aria-label="Select all visible products" />
+            <span>Select all ({{ filteredProducts().length }})</span>
+          </label>
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 lg:hidden">
           @for (prod of visibleProducts(); track prod.id) {
             <div [class]="getCardContainerClass(prod)"
@@ -331,16 +276,16 @@ type SortDirection = 'asc' | 'desc';
                     }
                   </div>
 
-                  <!-- Selection Checkbox OR Three-Dot Menu Button -->
-                  @if (selectionMode()) {
-                    <input
-                      type="checkbox"
-                      [checked]="isSelected(prod.id)"
-                      (change)="toggleProductSelection(prod.id)"
-                      [attr.aria-label]="'Select ' + prod.name"
-                      class="absolute top-1.5 right-1.5 z-20 h-6 w-6 accent-amber-500 rounded-md border-2 border-white shadow-md cursor-pointer" />
-                  } @else {
-                    <div class="absolute top-1.5 right-1.5 z-20">
+                  <!-- Selection Checkbox -->
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(prod.id)"
+                    (change)="toggleProductSelection(prod.id)"
+                    [attr.aria-label]="'Select ' + prod.name"
+                    class="absolute top-1.5 right-1.5 z-20 h-5 w-5 accent-amber-500 rounded border-2 border-white shadow-md cursor-pointer" />
+
+                  <!-- Three-Dot Menu Button -->
+                  <div class="absolute top-8 right-1.5 z-20">
                       <button (click)="toggleMenu($event, prod.id)" class="w-7 h-7 rounded-full bg-neutral-900/80 hover:bg-neutral-900 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer active:scale-95 shadow-sm" type="button" title="Options">
                         <span class="material-icons text-[15px]">more_vert</span>
                       </button>
@@ -367,30 +312,20 @@ type SortDirection = 'asc' | 'desc';
                         </div>
                       }
                     </div>
-                    <app-table-pagination
-                      class="mt-2 block lg:hidden"
-                      [page]="currentPage()"
-                      [pageSize]="pageSize()"
-                      [totalItems]="filteredProducts().length"
-                      (pageChange)="currentPage.set($event)"
-                      (pageSizeChange)="onPageSizeChange($event)" />
-                  }
 
                   <div class="absolute bottom-1.5 left-2 right-10 text-white">
                     <span class="text-[8px] text-amber-300 font-mono block">{{ prod.code }}</span>
                     <h4 class="font-bold text-[11px] text-white line-clamp-1 leading-tight">{{ prod.name }}</h4>
                   </div>
 
-                  @if (!selectionMode()) {
-                    <button
-                      type="button"
-                      (click)="openVideoModal(prod)"
-                      [class]="prod.videoUrl ? 'bg-amber-500 text-neutral-950' : 'bg-neutral-900/75 text-amber-300 hover:bg-amber-500 hover:text-neutral-950'"
-                      class="absolute bottom-1.5 right-1.5 z-20 w-7 h-7 rounded-full backdrop-blur-md flex items-center justify-center shadow-md transition active:scale-95 cursor-pointer"
-                      [title]="prod.videoUrl ? 'Play Product Video' : 'Record / Create Video Reel'">
-                      <span class="material-icons" [style.fontSize.px]="15">{{ prod.videoUrl ? 'play_arrow' : 'videocam' }}</span>
-                    </button>
-                  }
+                  <button
+                    type="button"
+                    (click)="openVideoModal(prod)"
+                    [class]="prod.videoUrl ? 'bg-amber-500 text-neutral-950' : 'bg-neutral-900/75 text-amber-300 hover:bg-amber-500 hover:text-neutral-950'"
+                    class="absolute bottom-1.5 right-1.5 z-20 w-7 h-7 rounded-full backdrop-blur-md flex items-center justify-center shadow-md transition active:scale-95 cursor-pointer"
+                    [title]="prod.videoUrl ? 'Play Product Video' : 'Record / Create Video Reel'">
+                    <span class="material-icons" [style.fontSize.px]="15">{{ prod.videoUrl ? 'play_arrow' : 'videocam' }}</span>
+                  </button>
                 </div>
 
                 <!-- Specs Grid -->
@@ -440,43 +375,30 @@ type SortDirection = 'asc' | 'desc';
             </div>
           }
         </div>
+        <app-table-pagination
+          class="mt-2 block lg:hidden"
+          [page]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredProducts().length"
+          (pageChange)="currentPage.set($event)"
+          (pageSizeChange)="onPageSizeChange($event)" />
       }
 
-      <!-- Floating Batch Action Bar (in Selection Mode) OR Add Product FAB -->
-      @if (selectionMode()) {
-        <div class="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] lg:bottom-6 left-3 right-3 z-30 max-w-md mx-auto">
-          <div class="bg-neutral-900 text-white px-3 py-2.5 rounded-3xl shadow-2xl border border-amber-500/30 flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold text-amber-300 pl-1 shrink-0 tabular-nums">
-              {{ selectedCount() }} {{ selectedCount() === 1 ? 'item' : 'items' }}
-            </div>
-            <div class="flex items-center space-x-1.5 shrink-0">
-              <button (click)="openBulkWhatsappShare()" [disabled]="selectedCount() === 0" type="button"
-                class="px-2.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-[11px] font-bold transition flex items-center space-x-1 cursor-pointer active:scale-95">
-                <span class="material-icons" [style.fontSize.px]="15">share</span>
-                <span>WhatsApp</span>
-              </button>
-              <button (click)="openBulkMakingModal()" [disabled]="selectedCount() === 0" type="button"
-                class="px-2.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-neutral-950 text-[11px] font-bold transition flex items-center space-x-1 cursor-pointer active:scale-95">
-                <span class="material-icons" [style.fontSize.px]="15">tune</span>
-                <span>Making</span>
-              </button>
-              <button (click)="isBulkDeleteConfirmOpen.set(true)" [disabled]="selectedCount() === 0" type="button"
-                class="px-2.5 py-2 rounded-2xl bg-red-600 hover:bg-red-500 disabled:opacity-40 text-white text-[11px] font-bold transition flex items-center space-x-1 cursor-pointer active:scale-95">
-                <span class="material-icons" [style.fontSize.px]="15">delete</span>
-                <span>Delete</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      } @else {
-        <div class="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-6 z-30 lg:hidden">
+      <!-- Add Product FAB -->
+      <div class="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-6 z-30 lg:hidden flex items-center gap-2">
           <button (click)="openAddModal()" 
             class="bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold px-3.5 py-2.5 rounded-2xl shadow-xl shadow-amber-500/30 flex items-center space-x-1.5 transition hover:scale-105 active:scale-95 cursor-pointer border border-amber-400/50" type="button">
             <span class="material-icons text-lg">add</span>
             <span class="text-[11px] font-bold tracking-wide">Add Product</span>
           </button>
-        </div>
-      }
+          @if (selectedCount() > 0) {
+            <button (click)="isBulkDeleteConfirmOpen.set(true)" type="button"
+              class="bg-red-600 hover:bg-red-500 text-white font-bold px-3 py-2.5 rounded-2xl shadow-xl shadow-red-500/20 flex items-center space-x-1.5 transition active:scale-95 cursor-pointer border border-red-500/50">
+              <span class="material-icons text-lg">delete</span>
+              <span class="text-[11px] font-bold">{{ selectedCount() }}</span>
+            </button>
+          }
+      </div>
 
       <!-- Product Modal Component -->
       @if (isModalOpen()) {
@@ -719,6 +641,13 @@ export class Inventory {
     return filtered.every(p => idSet.has(p.id));
   });
 
+  readonly someFilteredSelected = computed(() => {
+    const filtered = this.filteredProducts();
+    const idSet = new Set(this.selectedIds());
+    const hasSelected = filtered.some(p => idSet.has(p.id));
+    return hasSelected && !this.allFilteredSelected();
+  });
+
   isSelected(id: string): boolean {
     return this.selectedIds().includes(id);
   }
@@ -754,6 +683,7 @@ export class Inventory {
       const merged = new Set([...this.selectedIds(), ...filteredIds]);
       this.selectedIds.set(Array.from(merged));
     }
+    this.selectionMode.set(false);
   }
 
   openBulkMakingModal() {

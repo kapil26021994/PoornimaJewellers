@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, Elemen
 import { CommonModule } from '@angular/common';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { JewelleryService } from '../services/jewellery.service';
-import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewellery.model';
+import { GirwaItem, GirwaRecord, GirwaStatus, ItemCategory, MetalType } from '../models/jewellery.model';
 
 @Component({
   selector: 'app-girwa-modal',
@@ -49,7 +49,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <div>
                 <span class="block font-semibold text-neutral-700 mb-1">Customer Name (ग्राहक नाम) *</span>
-                @if (!isEditMode() && existingCustomers().length > 0) {
+                @if (!isEditMode() && existingCustomers().length > 0 && (!customerPreset() || customerPreset()?.customerId)) {
                   <select
                     [value]="form.controls.customerId.value ?? ''"
                     (change)="onSelectExistingCustomer($event)"
@@ -131,7 +131,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
 
           <!-- SECTION 2: PLEDGED ORNAMENTS (COLLATERAL) -->
           <div class="bg-neutral-50 p-3.5 sm:p-4 rounded-xl border border-neutral-200 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 class="font-bold text-neutral-900 text-xs uppercase tracking-wide flex items-center">
                   <span class="material-icons text-amber-600 mr-1 !text-[18px]">diamond</span>
@@ -139,20 +139,29 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                 </h4>
               </div>
               @if (!previewMode()) {
-                <button
-                  type="button"
-                  (click)="addPledgedItem()"
-                  class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer">
-                  <span class="material-icons !text-[18px]">add</span>
-                  <span>Add Item (+ आभूषण जोड़ें)</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    (click)="openBulkAddModal()"
+                    class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 text-amber-300 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer whitespace-nowrap">
+                    <span class="material-icons !text-[16px]">playlist_add</span>
+                    <span>Bulk Add (+ कई जोड़ें)</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="addPledgedItem()"
+                    class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer whitespace-nowrap">
+                    <span class="material-icons !text-[18px]">add</span>
+                    <span>Add Item (+ आभूषण जोड़ें)</span>
+                  </button>
+                </div>
               }
             </div>
 
             <!-- Items FormArray -->
-            <div class="max-h-64 overflow-auto rounded-lg border border-neutral-200" formArrayName="items">
-              <table class="w-full min-w-[900px] text-left text-xs">
-                <thead class="sticky top-0 z-10 bg-white text-[10px] font-semibold text-neutral-600">
+            <div class="max-h-64 overflow-y-auto rounded-lg border border-neutral-200 lg:overflow-x-auto" formArrayName="items">
+              <table class="w-full text-left text-xs lg:min-w-[900px]">
+                <thead class="sticky top-0 z-10 hidden bg-white text-[10px] font-semibold text-neutral-600 lg:table-header-group">
                   <tr>
                     <th scope="col" class="w-10 px-2 py-1.5">#</th>
                     <th scope="col" class="min-w-40 px-1.5 py-1.5">Item Name *</th>
@@ -164,13 +173,17 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                     <th scope="col" class="w-16 px-2 py-1.5"><span class="sr-only">Actions</span></th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-neutral-100 bg-white">
+                <tbody class="block bg-white lg:table-row-group lg:divide-y lg:divide-neutral-100">
                   @for (itemCtrl of itemsArray.controls; track itemCtrl) {
-                    <tr [formGroupName]="$index" class="hover:bg-amber-50/30">
-                      <td class="px-2 py-1.5 font-semibold text-neutral-600">{{ $index + 1 }}</td>
+                    <tr [formGroupName]="$index" class="grid grid-cols-2 gap-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-xs hover:bg-amber-50/30 lg:table-row lg:rounded-none lg:border-0 lg:p-0 lg:shadow-none">
+                      <td class="flex items-center gap-1.5 px-0 py-0 font-semibold text-neutral-600 lg:table-cell lg:px-2 lg:py-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 lg:hidden">Ornament</span>
+                        {{ $index + 1 }}
+                      </td>
                       <td
-                        class="relative px-1.5 py-1.5"
+                        class="relative min-w-0 px-0 py-0 lg:px-1.5 lg:py-1.5"
                         [class.z-20]="activeItemDropdownIndex() === $index">
+                        <span class="mb-1 block text-[10px] font-semibold text-neutral-500 lg:hidden">Item Name *</span>
                         <button
                           type="button"
                           (click)="$event.stopPropagation(); toggleItemDropdown($index, $event)"
@@ -199,7 +212,8 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                           }
                         }
                       </td>
-                      <td class="px-1.5 py-1.5">
+                      <td class="min-w-0 px-0 py-0 lg:px-1.5 lg:py-1.5">
+                        <span class="mb-1 block text-[10px] font-semibold text-neutral-500 lg:hidden">Metal Type *</span>
                         <select
                           formControlName="metalType"
                           (change)="onMetalTypeChange($index)"
@@ -212,14 +226,16 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                           <option value="Pure Silver">Pure Silver</option>
                         </select>
                       </td>
-                      <td class="px-1.5 py-1.5">
+                      <td class="min-w-0 px-0 py-0 lg:px-1.5 lg:py-1.5">
+                        <span class="mb-1 block text-[10px] font-semibold text-neutral-500 lg:hidden">Purity</span>
                         <input
                           type="text"
                           formControlName="purity"
                           placeholder="916 / 22K"
                           class="h-8 w-full rounded border border-neutral-300 px-2 text-xs outline-none focus:border-amber-500" />
                       </td>
-                      <td class="px-1.5 py-1.5">
+                      <td class="min-w-0 px-0 py-0 lg:px-1.5 lg:py-1.5">
+                        <span class="mb-1 block text-[10px] font-semibold text-neutral-500 lg:hidden">Gross Wt (g) *</span>
                         <input
                           type="number"
                           step="0.001"
@@ -229,7 +245,8 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                           placeholder="0.000"
                           class="h-8 w-full rounded border border-neutral-300 px-2 text-xs outline-none focus:border-amber-500" />
                       </td>
-                      <td class="px-1.5 py-1.5">
+                      <td class="min-w-0 px-0 py-0 lg:px-1.5 lg:py-1.5">
+                        <span class="mb-1 block text-[10px] font-semibold text-neutral-500 lg:hidden">Net Wt (g) *</span>
                         <input
                           type="number"
                           step="0.001"
@@ -239,7 +256,8 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                           placeholder="0.000"
                           class="h-8 w-full rounded border border-neutral-300 px-2 text-xs font-bold text-amber-900 outline-none focus:border-amber-500" />
                       </td>
-                      <td class="px-1.5 py-1.5">
+                      <td class="min-w-0 px-0 py-0 lg:px-1.5 lg:py-1.5">
+                        <span class="mb-1 block text-[10px] font-semibold text-neutral-500 lg:hidden">Valuation (₹)</span>
                         <input
                           type="number"
                           min="0"
@@ -247,7 +265,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                           placeholder="0"
                           class="h-8 w-full rounded border border-neutral-300 px-2 text-xs font-bold text-amber-900 outline-none focus:border-amber-500" />
                       </td>
-                      <td class="px-2 py-1.5 text-right">
+                      <td class="flex justify-end px-0 py-0 lg:table-cell lg:px-2 lg:py-1.5 lg:text-right">
                         @if (itemsArray.length > 1 && !previewMode()) {
                           <button
                             type="button"
@@ -475,6 +493,256 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
         </div>
       </div>
     }
+
+    <!-- Bulk Add Pledged Items Modal -->
+    @if (bulkAddOpen()) {
+      <div
+        class="fixed inset-0 z-[60] bg-black/65 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Bulk add pledged items"
+        (click)="closeBulkAddModal()">
+        <div
+          class="w-full sm:max-w-3xl max-h-[90dvh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-neutral-300 overflow-hidden native-sheet"
+          (click)="$event.stopPropagation()">
+          <!-- Modal Header -->
+          <div class="bg-neutral-900 text-white px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-amber-500 text-neutral-950 flex items-center justify-center shrink-0">
+                <span class="material-icons !text-[18px]">playlist_add</span>
+              </div>
+              <div class="min-w-0">
+                <h4 class="font-bold text-sm text-white truncate">Bulk Add Items (एक साथ आभूषण जोड़ें)</h4>
+                <p class="text-[11px] text-neutral-400 truncate">Select Gold & Silver items from your Item Categories list</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              (click)="closeBulkAddModal()"
+              aria-label="Close bulk add modal"
+              class="w-7 h-7 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0">
+              <span class="material-icons !text-[18px]">close</span>
+            </button>
+          </div>
+
+          <!-- Search, Filter & Default Metal Purity Bar -->
+          <div class="p-3 sm:px-5 border-b border-neutral-200 bg-neutral-50 space-y-2.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <!-- Search (flex wrapper avoids global input padding overlap) -->
+              <div class="flex h-9 w-full sm:w-64 flex-1 sm:flex-none items-center overflow-hidden rounded-lg border border-neutral-300 bg-white px-2.5 focus-within:border-amber-500 focus-within:ring-1 focus-within:ring-amber-500 transition">
+                <span class="material-icons text-neutral-400 shrink-0 pointer-events-none leading-none" [style.fontSize.px]="16">search</span>
+                <input
+                  type="text"
+                  [value]="bulkSearchQuery()"
+                  (input)="onBulkSearchInput($event)"
+                  placeholder="Search Gold or Silver item..."
+                  aria-label="Search bulk add items"
+                  class="flex-1 min-w-0 bg-transparent border-0 text-xs text-neutral-900 placeholder-neutral-400 outline-none focus:ring-0" />
+                @if (bulkSearchQuery()) {
+                  <button
+                    type="button"
+                    (click)="bulkSearchQuery.set('')"
+                    class="shrink-0 flex items-center text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                    aria-label="Clear bulk search">
+                    <span class="material-icons leading-none" [style.fontSize.px]="15">close</span>
+                  </button>
+                }
+              </div>
+
+              <!-- Metal Filter Tabs -->
+              <div class="flex items-center rounded-lg border border-neutral-200 bg-neutral-100 p-0.5 h-9 shrink-0">
+                <button
+                  type="button"
+                  (click)="bulkMetalFilter.set('ALL')"
+                  [class]="bulkMetalFilter() === 'ALL' ? 'bg-white shadow-xs font-bold text-neutral-900' : 'text-neutral-600'"
+                  class="h-8 px-2.5 rounded-md transition cursor-pointer text-[11px] whitespace-nowrap">
+                  All
+                </button>
+                <button
+                  type="button"
+                  (click)="bulkMetalFilter.set('Gold')"
+                  [class]="bulkMetalFilter() === 'Gold' ? 'bg-amber-500 text-neutral-950 font-bold shadow-xs' : 'text-neutral-600'"
+                  class="h-8 px-2.5 rounded-md transition cursor-pointer text-[11px] whitespace-nowrap">
+                  Gold ({{ bulkFilteredGold().length }})
+                </button>
+                <button
+                  type="button"
+                  (click)="bulkMetalFilter.set('Silver')"
+                  [class]="bulkMetalFilter() === 'Silver' ? 'bg-slate-700 text-white font-bold shadow-xs' : 'text-neutral-600'"
+                  class="h-8 px-2.5 rounded-md transition cursor-pointer text-[11px] whitespace-nowrap">
+                  Silver ({{ bulkFilteredSilver().length }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Default Metal Type / Purity Selectors -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+              <label class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold text-amber-800 whitespace-nowrap shrink-0">Default Gold:</span>
+                <select
+                  [value]="bulkDefaultGoldType()"
+                  (change)="onBulkDefaultGoldChange($event)"
+                  class="h-8 flex-1 min-w-0 rounded border border-neutral-300 bg-white text-xs text-neutral-800 outline-none focus:border-amber-500">
+                  <option value="22K Gold">22K Gold (916 / 22K)</option>
+                  <option value="24K Gold">24K Gold (999 Fine)</option>
+                  <option value="18K Gold">18K Gold (750 / 18K)</option>
+                  <option value="14K Gold">14K Gold (585 / 14K)</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold text-slate-700 whitespace-nowrap shrink-0">Default Silver:</span>
+                <select
+                  [value]="bulkDefaultSilverType()"
+                  (change)="onBulkDefaultSilverChange($event)"
+                  class="h-8 flex-1 min-w-0 rounded border border-neutral-300 bg-white text-xs text-neutral-800 outline-none focus:border-slate-500">
+                  <option value="Pure Silver">Pure Silver (999 Fine)</option>
+                  <option value="925 Silver">925 Silver (92.5% Sterling)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Dual Gold & Silver Checklists -->
+          <div class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <div [class]="bulkMetalFilter() === 'ALL' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'">
+              <!-- Gold List -->
+              @if (bulkMetalFilter() === 'ALL' || bulkMetalFilter() === 'Gold') {
+                <section class="rounded-xl border border-amber-200 bg-white overflow-hidden flex flex-col min-w-0">
+                  <div class="px-3 py-1.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 cursor-pointer select-none min-w-0">
+                      <input
+                        type="checkbox"
+                        [checked]="bulkAllGoldSelected()"
+                        [indeterminate]="bulkSomeGoldSelected() && !bulkAllGoldSelected()"
+                        [disabled]="bulkFilteredGold().length === 0"
+                        (change)="toggleBulkSelectAll('Gold', $event)"
+                        class="h-4 w-4 accent-amber-500 cursor-pointer shrink-0" />
+                      <span class="material-icons text-amber-600 text-sm shrink-0">diamond</span>
+                      <span class="text-xs font-extrabold text-neutral-900 truncate">Gold List (सोना)</span>
+                    </label>
+                    <span class="text-[10px] font-bold text-amber-900 tabular-nums shrink-0">
+                      {{ bulkSelectedGoldCount() }} / {{ bulkFilteredGold().length }}
+                    </span>
+                  </div>
+                  @if (bulkFilteredGold().length === 0) {
+                    <div class="p-4 text-center text-xs text-neutral-400">No Gold items found.</div>
+                  } @else {
+                    <ul class="divide-y divide-neutral-100 max-h-56 sm:max-h-[300px] overflow-y-auto overscroll-contain">
+                      @for (cat of bulkFilteredGold(); track cat.id) {
+                        <li
+                          [class]="bulkSelectedIds().has(cat.id) ? 'bg-amber-50/80' : 'hover:bg-neutral-50'"
+                          class="px-3 py-1 transition-colors">
+                          <label class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                            <input
+                              type="checkbox"
+                              [checked]="bulkSelectedIds().has(cat.id)"
+                              (change)="toggleBulkItem(cat.id)"
+                              class="h-4 w-4 accent-amber-500 cursor-pointer shrink-0" />
+                            <span
+                              [class]="bulkSelectedIds().has(cat.id) ? 'font-bold text-amber-950' : 'font-medium text-neutral-800'"
+                              class="text-xs flex-1 min-w-0 break-words sm:truncate">
+                              {{ cat.name }}
+                            </span>
+                            @if (existingItemNamesLower().has(cat.name.trim().toLowerCase())) {
+                              <span class="px-1.5 py-0.5 rounded bg-neutral-100 text-[9px] font-semibold text-neutral-500 shrink-0">
+                                Added
+                              </span>
+                            }
+                          </label>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+              }
+
+              <!-- Silver List -->
+              @if (bulkMetalFilter() === 'ALL' || bulkMetalFilter() === 'Silver') {
+                <section class="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col min-w-0">
+                  <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 cursor-pointer select-none min-w-0">
+                      <input
+                        type="checkbox"
+                        [checked]="bulkAllSilverSelected()"
+                        [indeterminate]="bulkSomeSilverSelected() && !bulkAllSilverSelected()"
+                        [disabled]="bulkFilteredSilver().length === 0"
+                        (change)="toggleBulkSelectAll('Silver', $event)"
+                        class="h-4 w-4 accent-slate-700 cursor-pointer shrink-0" />
+                      <span class="material-icons text-slate-600 text-sm shrink-0">filter_vintage</span>
+                      <span class="text-xs font-extrabold text-neutral-900 truncate">Silver List (चांदी)</span>
+                    </label>
+                    <span class="text-[10px] font-bold text-slate-700 tabular-nums shrink-0">
+                      {{ bulkSelectedSilverCount() }} / {{ bulkFilteredSilver().length }}
+                    </span>
+                  </div>
+                  @if (bulkFilteredSilver().length === 0) {
+                    <div class="p-4 text-center text-xs text-neutral-400">No Silver items found.</div>
+                  } @else {
+                    <ul class="divide-y divide-neutral-100 max-h-56 sm:max-h-[300px] overflow-y-auto overscroll-contain">
+                      @for (cat of bulkFilteredSilver(); track cat.id) {
+                        <li
+                          [class]="bulkSelectedIds().has(cat.id) ? 'bg-slate-100/80' : 'hover:bg-neutral-50'"
+                          class="px-3 py-1 transition-colors">
+                          <label class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                            <input
+                              type="checkbox"
+                              [checked]="bulkSelectedIds().has(cat.id)"
+                              (change)="toggleBulkItem(cat.id)"
+                              class="h-4 w-4 accent-slate-700 cursor-pointer shrink-0" />
+                            <span
+                              [class]="bulkSelectedIds().has(cat.id) ? 'font-bold text-slate-950' : 'font-medium text-neutral-800'"
+                              class="text-xs flex-1 min-w-0 break-words sm:truncate">
+                              {{ cat.name }}
+                            </span>
+                            @if (existingItemNamesLower().has(cat.name.trim().toLowerCase())) {
+                              <span class="px-1.5 py-0.5 rounded bg-neutral-100 text-[9px] font-semibold text-neutral-500 shrink-0">
+                                Added
+                              </span>
+                            }
+                          </label>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+              }
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="px-4 py-3 sm:px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3 border-t border-neutral-200 bg-neutral-50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
+            <div class="flex items-center justify-between sm:justify-start gap-3 text-xs">
+              <span class="font-bold text-neutral-800 tabular-nums">{{ bulkSelectedIds().size }} selected</span>
+              @if (bulkSelectedIds().size > 0) {
+                <button
+                  type="button"
+                  (click)="clearBulkSelection()"
+                  class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">
+                  Clear
+                </button>
+              }
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+              <button
+                type="button"
+                (click)="closeBulkAddModal()"
+                class="h-9 px-4 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-100 text-xs font-semibold text-neutral-700 cursor-pointer">
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="applyBulkAddItems()"
+                [disabled]="bulkSelectedIds().size === 0"
+                class="h-9 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-neutral-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
+                <span class="material-icons !text-[16px]">playlist_add_check</span>
+                <span>Add {{ bulkSelectedIds().size }} Selected Item{{ bulkSelectedIds().size === 1 ? '' : 's' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   `
 })
 export class GirwaModal implements OnInit, OnDestroy {
@@ -492,6 +760,33 @@ export class GirwaModal implements OnInit, OnDestroy {
   readonly previewMode = signal(false);
   readonly activeItemDropdownIndex = signal<number | null>(null);
   readonly itemDropdownPosition = signal<{ top: number; left: number; width: number } | null>(null);
+
+  // Bulk Add Items Picker state
+  readonly bulkAddOpen = signal<boolean>(false);
+  readonly bulkSearchQuery = signal<string>('');
+  readonly bulkMetalFilter = signal<'ALL' | 'Gold' | 'Silver'>('ALL');
+  readonly bulkSelectedIds = signal<Set<string>>(new Set());
+  readonly bulkDefaultGoldType = signal<MetalType>('22K Gold');
+  readonly bulkDefaultSilverType = signal<MetalType>('Pure Silver');
+  readonly existingItemNamesLower = signal<Set<string>>(new Set());
+
+  readonly bulkFilteredGold = computed(() => this.filterBulkCategories('Gold'));
+  readonly bulkFilteredSilver = computed(() => this.filterBulkCategories('Silver'));
+
+  readonly bulkSelectedGoldCount = computed(() =>
+    this.bulkFilteredGold().filter(cat => this.bulkSelectedIds().has(cat.id)).length
+  );
+  readonly bulkSelectedSilverCount = computed(() =>
+    this.bulkFilteredSilver().filter(cat => this.bulkSelectedIds().has(cat.id)).length
+  );
+  readonly bulkAllGoldSelected = computed(
+    () => this.bulkFilteredGold().length > 0 && this.bulkSelectedGoldCount() === this.bulkFilteredGold().length
+  );
+  readonly bulkSomeGoldSelected = computed(() => this.bulkSelectedGoldCount() > 0);
+  readonly bulkAllSilverSelected = computed(
+    () => this.bulkFilteredSilver().length > 0 && this.bulkSelectedSilverCount() === this.bulkFilteredSilver().length
+  );
+  readonly bulkSomeSilverSelected = computed(() => this.bulkSelectedSilverCount() > 0);
 
   readonly popularJewelleryItems = [
     'Payal', 'Pajeb', 'Kadi', 'Aawale', 'Bichiya', 'Chhalla', 'Jhanjar', 'Todi',
@@ -591,6 +886,122 @@ export class GirwaModal implements OnInit, OnDestroy {
   addPledgedItem() {
     this.closeItemDropdown();
     this.itemsArray.push(this.createItemFormGroup());
+    this.changeDetectorRef.markForCheck();
+  }
+
+  private filterBulkCategories(metal: 'Gold' | 'Silver'): ItemCategory[] {
+    const q = this.bulkSearchQuery().toLowerCase().trim();
+    return this.service.itemCategories().filter(cat => {
+      if (cat.metal !== metal) return false;
+      if (!q) return true;
+      return cat.name.toLowerCase().includes(q) || (cat.notes?.toLowerCase().includes(q) ?? false);
+    });
+  }
+
+  private getDefaultPurityForMetal(metal: MetalType): string {
+    if (metal === '24K Gold') return '999 Fine';
+    if (metal === '22K Gold') return '916 / 22K';
+    if (metal === '18K Gold') return '750 / 18K';
+    if (metal === '14K Gold') return '585 / 14K';
+    if (metal === '925 Silver') return '92.5% Sterling';
+    if (metal === 'Pure Silver') return '999 Fine';
+    if (metal === 'Platinum') return '950 Platinum';
+    return '';
+  }
+
+  openBulkAddModal() {
+    this.closeItemDropdown();
+    const existing = new Set<string>();
+    this.itemsArray.controls.forEach(c => {
+      const name = String(c.get('itemName')?.value || '').trim().toLowerCase();
+      if (name) existing.add(name);
+    });
+    this.existingItemNamesLower.set(existing);
+    this.bulkSearchQuery.set('');
+    this.bulkMetalFilter.set('ALL');
+    this.bulkSelectedIds.set(new Set());
+    this.bulkAddOpen.set(true);
+  }
+
+  closeBulkAddModal() {
+    this.bulkAddOpen.set(false);
+  }
+
+  onBulkSearchInput(event: Event) {
+    this.bulkSearchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  onBulkDefaultGoldChange(event: Event) {
+    this.bulkDefaultGoldType.set((event.target as HTMLSelectElement).value as MetalType);
+  }
+
+  onBulkDefaultSilverChange(event: Event) {
+    this.bulkDefaultSilverType.set((event.target as HTMLSelectElement).value as MetalType);
+  }
+
+  toggleBulkItem(id: string) {
+    this.bulkSelectedIds.update(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  toggleBulkSelectAll(metal: 'Gold' | 'Silver', event: Event) {
+    const checked = (event.target as HTMLInputElement).checked;
+    const list = metal === 'Gold' ? this.bulkFilteredGold() : this.bulkFilteredSilver();
+    this.bulkSelectedIds.update(current => {
+      const next = new Set(current);
+      list.forEach(cat => {
+        if (checked) next.add(cat.id);
+        else next.delete(cat.id);
+      });
+      return next;
+    });
+  }
+
+  clearBulkSelection() {
+    this.bulkSelectedIds.set(new Set());
+  }
+
+  applyBulkAddItems() {
+    const selectedIds = this.bulkSelectedIds();
+    if (selectedIds.size === 0) return;
+
+    const categories = this.service.itemCategories().filter(cat => selectedIds.has(cat.id));
+    if (categories.length === 0) return;
+
+    // Replace the default single empty row so users don't end up with a stray blank item
+    if (this.itemsArray.length === 1) {
+      const first = this.itemsArray.at(0);
+      const isBlank =
+        !String(first.get('itemName')?.value || '').trim() &&
+        Number(first.get('grossWeight')?.value || 0) === 0 &&
+        Number(first.get('netWeight')?.value || 0) === 0 &&
+        Number(first.get('valuationAmount')?.value || 0) === 0;
+      if (isBlank) {
+        this.itemsArray.removeAt(0);
+      }
+    }
+
+    categories.forEach(cat => {
+      const metalType = cat.metal === 'Gold' ? this.bulkDefaultGoldType() : this.bulkDefaultSilverType();
+      this.itemsArray.push(
+        this.createItemFormGroup({
+          itemName: cat.name,
+          metalType,
+          purity: this.getDefaultPurityForMetal(metalType),
+          grossWeight: 0,
+          netWeight: 0,
+          valuationAmount: 0,
+          itemDescription: ''
+        })
+      );
+    });
+
+    this.service.showToast(`Added ${categories.length} item${categories.length === 1 ? '' : 's'} to pledged list.`);
+    this.bulkAddOpen.set(false);
     this.changeDetectorRef.markForCheck();
   }
 

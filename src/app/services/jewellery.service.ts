@@ -1,6 +1,88 @@
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { AppTheme, Product, Sale, Purchase, Customer, Supplier, Expense, ShopSettings, GirwaRecord, GirwaInterestPayment } from '../models/jewellery.model';
+import { AppTheme, Product, Sale, Purchase, Customer, Supplier, Expense, ShopSettings, GirwaRecord, GirwaInterestPayment, ItemCategory, ItemCategoryMetal } from '../models/jewellery.model';
+
+const ITEM_CATEGORIES_STORAGE_KEY = 'purnima_item_categories_v1';
+
+const DEFAULT_GOLD_CATEGORIES = [
+  'Gold ring(mens/ladies)',
+  'Gold pendal',
+  'Gold Dana',
+  'Gold necklace',
+  'Gold tops',
+  'Gold chain',
+  'Sui dhaga',
+  'Rani haar',
+  'Katori',
+  'Bali',
+  'Nath',
+  'Bangles',
+  'Jhumki',
+  'Jhela',
+  'Rakh di',
+  'Jhodha nath',
+  'Baju bandh',
+  'Tada',
+  'Suliye',
+  'Locket',
+  'Pochi',
+  'Murkhi',
+  'Kudak',
+  'Aadh',
+  'Tika',
+  'Mangal sutra',
+  '24 carat coin',
+  'Kaan chain',
+  'Loong',
+  'Gold Bracklate'
+];
+
+const DEFAULT_SILVER_CATEGORIES = [
+  'Payal',
+  'Bichiya',
+  'Fancy Kandora',
+  'Motiya kandora',
+  'Jhumka',
+  'Bachkani kadde',
+  'Chandi chain',
+  'Chandi mangal sutra',
+  'Chandi chudi',
+  'Chandi nariya',
+  'Bachkani chudi',
+  'Chandi locket',
+  'Chandi breclet',
+  'Awala',
+  'Poli Kadi',
+  'Haath phool',
+  'Pole Tanke',
+  'Chandi ring',
+  'Chandi Kada',
+  'Chandi murti',
+  'Chandi ka haay,chaku,bijasan',
+  'Chandi bali',
+  'Chadi machi jode'
+];
+
+function createDefaultItemCategories(): ItemCategory[] {
+  const now = new Date().toISOString().split('T')[0];
+  const gold: ItemCategory[] = DEFAULT_GOLD_CATEGORIES.map((name, i) => ({
+    id: `cat_g_${i + 1}`,
+    name,
+    metal: 'Gold',
+    selected: false,
+    createdAt: now,
+    updatedAt: now
+  }));
+  const silver: ItemCategory[] = DEFAULT_SILVER_CATEGORIES.map((name, i) => ({
+    id: `cat_s_${i + 1}`,
+    name,
+    metal: 'Silver',
+    selected: false,
+    createdAt: now,
+    updatedAt: now
+  }));
+  return [...gold, ...silver];
+}
 
 interface LiveRatesResponse {
   goldRate24k: number;
@@ -744,6 +826,7 @@ export class JewelleryService {
   });
 
   private toastSignal = signal<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  private itemCategoriesSignal = signal<ItemCategory[]>(createDefaultItemCategories());
   private readonly isLoadingRatesSignal = signal<boolean>(false);
   private readonly ratesLiveSourceSignal = signal<boolean>(false);
   private readonly ratesUpdatedAtSignal = signal<string | null>(null);
@@ -756,6 +839,7 @@ export class JewelleryService {
   readonly suppliers = this.suppliersSignal.asReadonly();
   readonly expenses = this.expensesSignal.asReadonly();
   readonly girwa = this.girwaSignal.asReadonly();
+  readonly itemCategories = this.itemCategoriesSignal.asReadonly();
   readonly settings = this.settingsSignal.asReadonly();
   readonly toast = this.toastSignal.asReadonly();
   readonly isLoadingRates = this.isLoadingRatesSignal.asReadonly();
@@ -823,9 +907,19 @@ export class JewelleryService {
         this.settingsSignal.update(current => ({ ...current, theme: savedTheme }));
       }
 
+      const savedCategories = this.loadItemCategories();
+      if (savedCategories) {
+        this.itemCategoriesSignal.set(savedCategories);
+      }
+
       effect(() => {
         const theme = this.settingsSignal().theme;
         this.applyThemeToDom(theme);
+      });
+
+      effect(() => {
+        const categories = this.itemCategoriesSignal();
+        this.saveItemCategories(categories);
       });
 
       void this.refreshLiveRates(false);
@@ -1098,6 +1192,13 @@ export class JewelleryService {
     this.showToast('Customer removed.', 'info');
   }
 
+  bulkDeleteCustomers(ids: string[]) {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    this.customersSignal.update(list => list.filter(c => !idSet.has(c.id)));
+    this.showToast(`${ids.length} customer${ids.length === 1 ? '' : 's'} removed.`, 'info');
+  }
+
   // Purchase CRUD
   addPurchase(purchase: Omit<Purchase, 'id' | 'purchaseNo' | 'date'>) {
     const purchaseNo = `PUR-2026-${String(this.purchasesSignal().length + 1).padStart(3, '0')}`;
@@ -1226,5 +1327,131 @@ export class JewelleryService {
   deleteGirwa(id: string) {
     this.girwaSignal.update(list => list.filter(g => g.id !== id));
     this.showToast('Girwa record deleted.', 'info');
+  }
+
+  deleteGirwas(ids: string[]) {
+    const idSet = new Set(ids);
+    const count = this.girwaSignal().filter(record => idSet.has(record.id)).length;
+    if (count === 0) return;
+    this.girwaSignal.update(list => list.filter(record => !idSet.has(record.id)));
+    this.showToast(`Deleted ${count} selected Girwa record(s).`, 'info');
+  }
+
+  // Item Category CRUD
+  private loadItemCategories(): ItemCategory[] | null {
+    try {
+      const raw = localStorage.getItem(ITEM_CATEGORIES_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return null;
+      return parsed.filter(
+        (item): item is ItemCategory =>
+          typeof item?.id === 'string' &&
+          typeof item?.name === 'string' &&
+          (item?.metal === 'Gold' || item?.metal === 'Silver') &&
+          typeof item?.selected === 'boolean'
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  private saveItemCategories(categories: ItemCategory[]) {
+    try {
+      localStorage.setItem(ITEM_CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  addItemCategory(data: { name: string; metal: ItemCategoryMetal; notes?: string; selected?: boolean }): ItemCategory {
+    const today = new Date().toISOString().split('T')[0];
+    const cleanName = data.name.trim();
+    const newItem: ItemCategory = {
+      id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
+      metal: data.metal,
+      selected: data.selected ?? false,
+      notes: data.notes?.trim() || undefined,
+      createdAt: today,
+      updatedAt: today
+    };
+    this.itemCategoriesSignal.update(list => [newItem, ...list]);
+    this.showToast(`Added "${cleanName}" to ${data.metal} list.`);
+    return newItem;
+  }
+
+  updateItemCategory(
+    id: string,
+    updated: Partial<Pick<ItemCategory, 'name' | 'metal' | 'notes' | 'selected'>>
+  ) {
+    const today = new Date().toISOString().split('T')[0];
+    this.itemCategoriesSignal.update(list =>
+      list.map(item => {
+        if (item.id !== id) return item;
+        return {
+          ...item,
+          ...updated,
+          name: updated.name !== undefined ? updated.name.trim() : item.name,
+          notes: updated.notes !== undefined ? (updated.notes.trim() || undefined) : item.notes,
+          updatedAt: today
+        };
+      })
+    );
+    this.showToast('Item category updated.');
+  }
+
+  toggleItemCategorySelected(id: string) {
+    const today = new Date().toISOString().split('T')[0];
+    this.itemCategoriesSignal.update(list =>
+      list.map(item =>
+        item.id === id ? { ...item, selected: !item.selected, updatedAt: today } : item
+      )
+    );
+  }
+
+  setItemCategoriesSelected(ids: string[], selected: boolean) {
+    const idSet = new Set(ids);
+    const today = new Date().toISOString().split('T')[0];
+    this.itemCategoriesSignal.update(list =>
+      list.map(item =>
+        idSet.has(item.id) ? { ...item, selected, updatedAt: today } : item
+      )
+    );
+  }
+
+  moveItemCategoriesToMetal(ids: string[], metal: ItemCategoryMetal) {
+    const idSet = new Set(ids);
+    const today = new Date().toISOString().split('T')[0];
+    let count = 0;
+    this.itemCategoriesSignal.update(list =>
+      list.map(item => {
+        if (!idSet.has(item.id) || item.metal === metal) return item;
+        count++;
+        return { ...item, metal, updatedAt: today };
+      })
+    );
+    if (count > 0) {
+      this.showToast(`Moved ${count} item(s) to ${metal} list.`);
+    }
+  }
+
+  deleteItemCategory(id: string) {
+    const target = this.itemCategoriesSignal().find(item => item.id === id);
+    this.itemCategoriesSignal.update(list => list.filter(item => item.id !== id));
+    this.showToast(target ? `Deleted "${target.name}".` : 'Item category deleted.', 'info');
+  }
+
+  deleteItemCategories(ids: string[]) {
+    const idSet = new Set(ids);
+    const count = this.itemCategoriesSignal().filter(item => idSet.has(item.id)).length;
+    if (count === 0) return;
+    this.itemCategoriesSignal.update(list => list.filter(item => !idSet.has(item.id)));
+    this.showToast(`Deleted ${count} selected item(s).`, 'info');
+  }
+
+  resetItemCategories() {
+    this.itemCategoriesSignal.set(createDefaultItemCategories());
+    this.showToast('Item categories restored to default Gold & Silver list.');
   }
 }

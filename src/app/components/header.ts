@@ -433,6 +433,7 @@ export class Header {
     { id: 'sales', label: 'Sales', icon: 'point_of_sale' },
     { id: 'customers', label: 'Customers', icon: 'people' },
     { id: 'girwa', label: 'Girwa (गिरवी)', icon: 'account_balance_wallet' },
+    { id: 'item-category', label: 'Item Category', icon: 'category' },
     { id: 'purchases', label: 'Purchases', icon: 'local_mall' },
     // { id: 'suppliers', label: 'Suppliers', icon: 'business' },
     // { id: 'expenses', label: 'Expenses', icon: 'receipt' },

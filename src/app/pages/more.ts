@@ -47,6 +47,23 @@ import { Router } from '@angular/router';
           <span class="material-icons text-amber-600 group-hover:translate-x-1 transition text-2xl">chevron_right</span>
         </button>
 
+        <!-- Item Categories -->
+        <button (click)="navigateTo('item-category')" type="button" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer sm:col-span-2">
+          <div class="flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
+              <span class="material-icons text-2xl">category</span>
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <h4 class="font-bold text-neutral-900 text-base">Item Categories (आइटम श्रेणियाँ)</h4>
+                <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">Gold & Silver</span>
+              </div>
+              <p class="text-xs text-neutral-500">Full CRUD checklist for Gold & Silver jewellery item categories</p>
+            </div>
+          </div>
+          <span class="material-icons text-neutral-400 group-hover:translate-x-1 transition">chevron_right</span>
+        </button>
+
         <!-- Purchases -->
         <button (click)="navigateTo('purchases')" type="button" class="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-amber-500/50 transition flex items-center justify-between text-left group cursor-pointer">
           <div class="flex items-center space-x-4">

@@ -183,3 +183,15 @@ export interface GirwaRecord {
   notes?: string;
 }
 
+export type ItemCategoryMetal = 'Gold' | 'Silver';
+
+export interface ItemCategory {
+  id: string;
+  name: string;
+  metal: ItemCategoryMetal;
+  selected: boolean;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

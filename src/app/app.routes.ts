@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'more', loadComponent: () => import('./pages/more').then(m => m.More) },
   { path: 'catalog', loadComponent: () => import('./pages/catalog').then(m => m.ProductCatalog) },
   { path: 'girwa', loadComponent: () => import('./pages/girwa').then(m => m.Girwa) },
+  { path: 'item-category', loadComponent: () => import('./pages/item-category').then(m => m.ItemCategoryPage) },
   { path: 'purchases', loadComponent: () => import('./pages/purchases').then(m => m.Purchases) },
   { path: 'suppliers', loadComponent: () => import('./pages/suppliers').then(m => m.Suppliers) },
   { path: 'expenses', loadComponent: () => import('./pages/expenses').then(m => m.Expenses) },

@@ -167,6 +167,18 @@ import { GirwaRecord } from '../models/jewellery.model';
                     class="w-full px-3 py-2 rounded-lg border border-neutral-300 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
                 </div>
 
+                <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
+                  <input
+                    type="checkbox"
+                    [checked]="payPrincipalToo()"
+                    (change)="onPayPrincipalTooChange($event)"
+                    class="mt-0.5 h-4 w-4 accent-emerald-600" />
+                  <span>
+                    <span class="block text-xs font-bold text-emerald-900">Also paying principal</span>
+                    <span class="mt-0.5 block text-[10px] text-emerald-800">After interest is fully paid, continue to Settle &amp; Release.</span>
+                  </span>
+                </label>
+
                 <div class="pt-2 flex justify-end space-x-2">
                   <button
                     type="button"
@@ -314,6 +326,7 @@ export class GirwaInterestModal {
   readonly dismiss = output<void>();
 
   readonly activeTab = signal<'payment' | 'settle' | 'history'>('payment');
+  readonly payPrincipalToo = signal<boolean>(false);
 
   readonly paymentForm = new FormGroup({
     date: new FormControl<string>(new Date().toISOString().split('T')[0], { nonNullable: true, validators: [Validators.required] }),
@@ -327,6 +340,14 @@ export class GirwaInterestModal {
   readonly handoverConfirmedControl = new FormControl<boolean>(false);
 
   financials = computed(() => this.service.calculateGirwaFinancials(this.record()));
+
+  onPayPrincipalTooChange(event: Event): void {
+    const checked = (event.target as HTMLInputElement | null)?.checked ?? false;
+    this.payPrincipalToo.set(checked);
+    if (checked && this.financials().pendingInterest === 0) {
+      this.activeTab.set('settle');
+    }
+  }
 
   setPreset(amount: number, months: number) {
     this.paymentForm.patchValue({
@@ -345,6 +366,16 @@ export class GirwaInterestModal {
       paymentMode: val.paymentMode,
       notes: val.notes.trim() || undefined
     });
+
+    const updatedRecord = this.service.girwa().find(record => record.id === this.record().id);
+    if (this.payPrincipalToo() && updatedRecord && updatedRecord.status !== 'Released') {
+      if (this.service.calculateGirwaFinancials(updatedRecord).pendingInterest === 0) {
+        this.activeTab.set('settle');
+        this.payPrincipalToo.set(false);
+      }
+      return;
+    }
+
     this.dismiss.emit();
   }
 

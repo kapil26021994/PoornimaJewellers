@@ -100,9 +100,8 @@ function createDonutChartData(entries: Array<{ label: string; value: number; col
             <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-xs transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
               <span class="material-icons text-xl">trending_up</span>
             </div>
-            <span class="text-[10px] font-medium text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Est. Gross</span>
           </div>
-          <div class="text-neutral-500 text-[11px] font-medium">Gross Profit</div>
+          <div class="text-neutral-500 text-[11px] font-medium">Total Customer</div>
           <div class="text-base sm:text-lg font-semibold text-neutral-900 mt-0.5 tabular-nums">₹{{ service.estimatedProfit() | number:'1.0-0' }}</div>
           <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1 bg-[#7a1f2b] transition-all group-hover:h-1.5"></span>
         </div>

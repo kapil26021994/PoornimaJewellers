@@ -19,52 +19,6 @@ type SortDirection = 'asc' | 'desc';
   template: `
     <div class="space-y-3 lg:space-y-2.5 pb-24 lg:pb-6 relative min-h-[75vh]">
       <!-- Desktop-Only 4-Column Customer KPI Strip (>= 1024px) -->
-      <div class="hidden lg:grid lg:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl p-3.5 border border-neutral-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">Directory Clients</span>
-            <span class="text-xl font-extrabold text-neutral-900 tabular-nums mt-0.5 block">{{ desktopCustomers().length }}</span>
-            <span class="text-[11px] text-neutral-500 tabular-nums">{{ service.customers().length }} total registered</span>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-neutral-100 text-neutral-700 flex items-center justify-center shrink-0">
-            <span class="material-icons text-xl">groups</span>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-3.5 border border-neutral-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">Lifetime Spend</span>
-            <span class="text-xl font-extrabold text-neutral-950 tabular-nums mt-0.5 block">₹{{ desktopTotalSpend() | number:'1.0-0' }}</span>
-            <span class="text-[11px] text-neutral-500 tabular-nums">Avg ₹{{ desktopAvgSpend() | number:'1.0-0' }} / client</span>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-            <span class="material-icons text-xl">payments</span>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-3.5 border border-neutral-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Loyalty Points Pool</span>
-            <span class="text-xl font-extrabold text-emerald-900 tabular-nums mt-0.5 block">{{ desktopTotalPoints() | number:'1.0-0' }} pts</span>
-            <span class="text-[11px] text-neutral-500">Redeemable reward balance</span>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-            <span class="material-icons text-xl">stars</span>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-3.5 border border-neutral-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">VIP Clients (₹1L+)</span>
-            <span class="text-xl font-extrabold text-neutral-900 tabular-nums mt-0.5 block">{{ desktopVipCount() }}</span>
-            <span class="text-[11px] text-neutral-500">High-value repeat patrons</span>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
-            <span class="material-icons text-xl">workspace_premium</span>
-          </div>
-        </div>
-      </div>
-
       <!-- Mobile & Tablet Compact Search + 3-Col Summary (< 1024px, Preserved) -->
       <div class="lg:hidden bg-white p-3 rounded-3xl shadow-xs border border-neutral-200 space-y-2.5">
         <div class="flex items-center gap-2.5">
@@ -129,20 +83,6 @@ type SortDirection = 'asc' | 'desc';
               </button>
             }
           </div>
-
-          <div class="flex items-center space-x-1 overflow-x-auto scrollbar-none">
-            @for (tier of tierFilters; track tier.id) {
-              <button
-                type="button"
-                (click)="selectTier(tier.id)"
-                [class]="selectedTier() === tier.id
-                  ? 'bg-neutral-900 text-amber-300 border-neutral-900 font-bold'
-                  : 'bg-neutral-50 hover:bg-neutral-100 text-neutral-700 border-neutral-200 font-semibold'"
-                class="px-2.5 py-1 rounded-full border text-[11px] whitespace-nowrap transition cursor-pointer shrink-0">
-                {{ tier.label }}
-              </button>
-            }
-          </div>
         </div>
 
         <div class="flex items-center space-x-2.5 shrink-0">
@@ -166,20 +106,16 @@ type SortDirection = 'asc' | 'desc';
             <span class="material-icons text-base">person_add</span>
             <span>Add Customer</span>
           </button>
-        </div>
-      </div>
-
-      @if (selectedCustomerCount() > 0) {
-        <div class="bg-white rounded-xl border border-neutral-200 px-3.5 py-2.5 flex items-center justify-between gap-3">
-          <span class="text-xs font-semibold text-neutral-600">{{ selectedCustomerCount() }} selected</span>
           <button
             type="button"
-            (click)="clearCustomerSelection()"
-            class="text-xs font-semibold text-amber-700 hover:text-amber-900 cursor-pointer">
-            Clear selection
+            (click)="isBulkDeleteConfirmOpen.set(true)"
+            [disabled]="selectedCustomerCount() === 0"
+            class="bg-red-600 hover:bg-red-500 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:border-neutral-200 text-white font-bold px-3.5 py-2 rounded-xl text-xs inline-flex items-center space-x-1.5 shadow-xs transition cursor-pointer whitespace-nowrap shrink-0 disabled:cursor-not-allowed">
+            <span class="material-icons text-base">delete</span>
+            <span>Delete{{ selectedCustomerCount() > 0 ? ' (' + selectedCustomerCount() + ')' : '' }}</span>
           </button>
         </div>
-      }
+      </div>
 
       <!-- Desktop Compact Directory Table (>= 1024px) -->
       <div class="hidden lg:block">
@@ -384,7 +320,7 @@ type SortDirection = 'asc' | 'desc';
       </div>
 
       <!-- Mobile Material 3 Floating Action Button (FAB) -->
-      <div class="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-5 z-30 lg:hidden">
+      <div class="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-5 z-30 lg:hidden flex items-center gap-2">
         <button
           type="button"
           (click)="isAddModalOpen.set(true)"
@@ -392,6 +328,15 @@ type SortDirection = 'asc' | 'desc';
           <span class="material-icons text-xl">person_add</span>
           <span class="text-xs font-bold tracking-wide">Add Customer</span>
         </button>
+        @if (selectedCustomerCount() > 0) {
+          <button
+            type="button"
+            (click)="isBulkDeleteConfirmOpen.set(true)"
+            class="bg-red-600 hover:bg-red-500 text-white font-bold px-3 py-3 rounded-2xl shadow-xl shadow-red-500/20 flex items-center space-x-1.5 transition active:scale-95 cursor-pointer border border-red-500/50">
+            <span class="material-icons text-lg">delete</span>
+            <span class="text-xs font-bold">{{ selectedCustomerCount() }}</span>
+          </button>
+        }
       </div>
 
       <!-- Modals -->
@@ -401,6 +346,46 @@ type SortDirection = 'asc' | 'desc';
 
       @if (selectedCustomer()) {
         <app-customer-detail [customer]="selectedCustomer()!" (dismiss)="selectedCustomer.set(null)"></app-customer-detail>
+      }
+
+      @if (isBulkDeleteConfirmOpen()) {
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-red-200 p-5 space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <span class="material-icons text-2xl">delete_forever</span>
+              </div>
+              <div>
+                <h3 class="font-bold text-base text-neutral-900">Delete {{ selectedCustomerCount() }} Customer{{ selectedCustomerCount() === 1 ? '' : 's' }}?</h3>
+                <p class="text-xs text-neutral-500">This will permanently remove the selected customers.</p>
+              </div>
+            </div>
+
+            <div class="bg-neutral-50 rounded-xl p-3 border border-neutral-200 max-h-28 overflow-y-auto space-y-1">
+              @for (cust of selectedCustomersList(); track cust.id) {
+                <div class="text-xs text-neutral-800 flex items-center justify-between gap-2">
+                  <span class="truncate font-medium">{{ cust.name }}</span>
+                  <span class="text-[10px] text-neutral-500 shrink-0">{{ cust.phone }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                (click)="isBulkDeleteConfirmOpen.set(false)"
+                class="px-4 py-2 rounded-xl border border-neutral-300 text-neutral-700 hover:bg-neutral-100 text-xs font-bold cursor-pointer">
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="confirmBulkDelete()"
+                class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-md cursor-pointer">
+                Delete {{ selectedCustomerCount() }}
+              </button>
+            </div>
+          </div>
+        </div>
       }
     </div>
   `
@@ -412,6 +397,7 @@ export class Customers {
   readonly isAddModalOpen = signal<boolean>(false);
   readonly selectedCustomer = signal<Customer | null>(null);
   readonly selectedCustomerIds = signal<Set<string>>(new Set());
+  readonly isBulkDeleteConfirmOpen = signal<boolean>(false);
 
   readonly selectedTier = signal<TierFilter>('All');
   readonly sortBy = signal<CustomerSort>('spend');
@@ -495,6 +481,11 @@ export class Customers {
   readonly selectedCustomerCount = computed(() =>
     this.service.customers().filter(customer => this.selectedCustomerIds().has(customer.id)).length
   );
+
+  readonly selectedCustomersList = computed(() => {
+    const idSet = this.selectedCustomerIds();
+    return this.service.customers().filter(customer => idSet.has(customer.id));
+  });
 
   readonly totalCustomerSpend = computed(() =>
     this.filteredCustomers().reduce((sum, c) => sum + c.totalPurchases, 0)
@@ -605,6 +596,14 @@ export class Customers {
 
   clearCustomerSelection(): void {
     this.selectedCustomerIds.set(new Set());
+  }
+
+  confirmBulkDelete(): void {
+    const ids = this.selectedCustomersList().map(customer => customer.id);
+    if (ids.length === 0) return;
+    this.service.bulkDeleteCustomers(ids);
+    this.selectedCustomerIds.set(new Set());
+    this.isBulkDeleteConfirmOpen.set(false);
   }
 
   getTierLabel(cust: Customer): string {

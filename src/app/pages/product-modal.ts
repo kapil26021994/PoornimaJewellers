@@ -5,7 +5,7 @@ import { JewelleryService } from '../services/jewellery.service';
 import { Product } from '../models/jewellery.model';
 import { JEWELLERY_ITEM_SUGGESTIONS } from '../shared/jewellery-item-suggestions';
 
-type MarketingDesignId = 'royal-gold' | 'bridal-crimson' | 'minimal-editorial' | 'festival-spotlight' | 'diamond-prism' | 'classic-showroom';
+type MarketingDesignId = 'royal-gold' | 'bridal-crimson' | 'minimal-editorial' | 'festival-spotlight' | 'diamond-prism' | 'classic-showroom' | 'rate-pulse' | 'atelier-market' | 'ruby-ledger' | 'prism-market';
 
 interface MarketingDesignOption {
   readonly id: MarketingDesignId;
@@ -25,7 +25,7 @@ interface MarketingDesignOption {
     <div class="fixed inset-0 h-[100dvh] z-[100] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden">
       <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-5xl lg:max-w-6xl w-full max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden border border-amber-500/20 native-sheet">
         <!-- Fixed Modal Header -->
-        <div class="bg-neutral-900 text-white px-4 pt-2.5 pb-3 sm:px-5 sm:py-3 border-b border-amber-500/20 shrink-0">
+        <div class="bg-gradient-to-r from-neutral-950 via-neutral-900 to-[#4a1118] text-white px-4 pt-2.5 pb-3 sm:px-5 sm:py-3 border-b border-amber-500/20 shrink-0">
           <div class="w-10 h-1 bg-neutral-700 rounded-full mx-auto mb-2.5 sm:hidden"></div>
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
@@ -33,8 +33,8 @@ interface MarketingDesignOption {
                 <span class="material-icons text-lg">inventory_2</span>
               </div>
               <div>
-                <h3 class="font-bold text-sm sm:text-base text-white leading-tight">{{ isEdit() ? 'Edit Jewellery Product' : 'Add New Jewellery Item' }}</h3>
-                <p class="text-[11px] text-neutral-400">Enter precise weight, purity and valuation details</p>
+                <h3 class="font-bold text-sm sm:text-base text-white leading-tight">{{ isEdit() ? 'Edit Jewellery Product' : 'Poornima Jewellers — Add Item' }}</h3>
+                <p class="text-[11px] text-neutral-300">{{ isEdit() ? 'Update product details, photos and reel.' : 'Single-page jewellery entry with live valuation preview' }}</p>
               </div>
             </div>
             <button (click)="dismiss.emit()" class="w-7 h-7 rounded-full bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-neutral-300 transition cursor-pointer" type="button">
@@ -45,15 +45,17 @@ interface MarketingDesignOption {
 
         <!-- Form Layout: Scrollable Middle Fields + Fixed Modal Footer -->
         <form [formGroup]="productForm" (ngSubmit)="onSubmit()" class="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-4 sm:space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-[#faf8f7] p-3 sm:p-2">
+            <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(260px,0.8fr)] items-start gap-4">
+              <div class="min-w-0 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 sm:gap-3.5 rounded-xl border border-neutral-200 bg-white p-3 sm:p-4">
             <!-- Select Item / Product Name with Custom Dropdown -->
-            <div class="sm:col-span-1 lg:col-span-1 relative">
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-2 xl:col-span-6 relative">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Select Item Name *
                 <div class="relative">
                   <input type="text" formControlName="name" (focus)="onItemNameFocus()" (blur)="onItemNameBlur()" (input)="onItemNameInput($event)" placeholder="Select or type item..."
-                    class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-sm text-neutral-900 font-normal bg-white pr-8">
+                    class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white pr-8">
                   @if (productForm.get('name')?.value) {
                     <button type="button" (click)="clearItemName()" class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer mt-1" tabindex="-1" title="Clear">
                       <span class="material-icons text-sm">close</span>
@@ -84,19 +86,20 @@ interface MarketingDesignOption {
             </div>
 
             <!-- Product Code -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-3">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Product Code (SKU) *
-                <input type="text" formControlName="code" placeholder="e.g. JWL-G-1004"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
+                <input type="text" formControlName="code" placeholder="Enter product code"
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
               </label>
             </div>
 
             <!-- Category -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-3">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Category *
-                <select formControlName="category" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 bg-white font-normal">
+                <select formControlName="category" class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 bg-white font-normal">
+                  <option value="" disabled>Select category</option>
                   <option value="Gold">Gold</option>
                   <option value="Silver">Silver</option>
                   <option value="Diamond">Diamond</option>
@@ -106,10 +109,11 @@ interface MarketingDesignOption {
             </div>
 
             <!-- Metal Type -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-3">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Metal Type *
-                <select formControlName="metalType" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 bg-white font-normal">
+                <select formControlName="metalType" class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 bg-white font-normal">
+                  <option value="" disabled>Select metal type</option>
                   <option value="22K Gold">22K Gold</option>
                   <option value="18K Gold">18K Gold</option>
                   <option value="14K Gold">14K Gold</option>
@@ -121,70 +125,72 @@ interface MarketingDesignOption {
             </div>
 
             <!-- Purity -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-3">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Purity / Hallmarking *
-                <input type="text" formControlName="purity" placeholder="e.g. 916 Hallmarked"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
+                <input type="text" formControlName="purity" placeholder="Enter purity / hallmark"
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
               </label>
             </div>
 
             <!-- Gross Weight -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-2">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Gross Weight (g) *
                 <input type="number" step="0.1" formControlName="grossWeight" placeholder="0.00"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
               </label>
             </div>
 
             <!-- Net Weight -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-2">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Net Weight (g) *
                 <input type="number" step="0.1" formControlName="netWeight" placeholder="0.00"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
-              </label>
-            </div>
-
-            <!-- Jewellery Rate (Jewellery Bhav) -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
-                Jewellery Rate (₹/g Bhav) *
-                <input type="number" step="0.5" formControlName="jewelleryRate" placeholder="6650"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
-              </label>
-            </div>
-
-            <!-- Making Charges -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
-                Making Charges (₹)
-                <input type="number" formControlName="makingCharges" placeholder="0"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
-              </label>
-            </div>
-
-            <!-- Selling Price -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
-                Selling Price (₹) *
-                <input type="number" formControlName="sellingPrice" placeholder="0"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
               </label>
             </div>
 
             <!-- Quantity -->
-            <div>
-              <label class="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1">
+            <div class="sm:col-span-1 xl:col-span-2">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
                 Quantity (Pcs) *
-                <input type="number" min="0" formControlName="quantity" placeholder="1"
-                  class="w-full mt-1 px-3.5 py-2 rounded-xl border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs sm:text-sm text-neutral-900 font-normal bg-white">
+                <input type="number" min="0" formControlName="quantity" placeholder="0"
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
               </label>
             </div>
 
+            <!-- Jewellery Rate (Jewellery Bhav) -->
+            <div class="sm:col-span-1 xl:col-span-2">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
+                Jewellery Rate (₹/g Bhav) *
+                <input type="number" step="0.5" formControlName="jewelleryRate" placeholder="Enter rate"
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
+              </label>
+            </div>
+
+            <!-- Making Charges -->
+            <div class="sm:col-span-1 xl:col-span-2">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
+                Making Charges (₹)
+                <input type="number" formControlName="makingCharges" placeholder="0"
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
+              </label>
+            </div>
+
+            <!-- Selling Price -->
+            <div class="sm:col-span-1 xl:col-span-2">
+              <label class="block text-[10px] sm:text-[11px] font-bold text-neutral-700 mb-1">
+                Selling Price (₹) *
+                <input type="number" formControlName="sellingPrice" placeholder="0"
+                  class="w-full mt-1 px-3 py-2 rounded-md border border-neutral-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-xs text-neutral-900 font-normal bg-white">
+              </label>
+            </div>
+
+                </div>
+
             <!-- Media Studio: Unified Multi-Image Gallery & 6-Template Reel Generator for Mobile & Desktop -->
-            <div class="sm:col-span-2 lg:col-span-4 grid grid-cols-1 gap-4 pt-3 border-t border-neutral-200">
+            <div class="grid grid-cols-1 gap-4">
               <!-- Product Photos Multi-Image Horizontal Scroll -->
               <div class="rounded-2xl border border-neutral-200 bg-neutral-50 p-3.5 sm:p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
@@ -304,24 +310,25 @@ interface MarketingDesignOption {
               <!-- Marketing Video Studio: 6 Reel Templates for Mobile & Desktop -->
               <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-2.5">
                 <div class="flex items-center justify-between mb-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="material-icons text-amber-600 text-sm">auto_awesome</span>
-                    <span class="text-[10px] font-bold text-neutral-700 uppercase tracking-wider">
-                      Select Reel Template
-                    </span>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="material-icons text-amber-600 text-sm">auto_awesome</span>
+                      <span class="text-[10px] font-bold text-neutral-700 uppercase tracking-wider">Select Reel Template</span>
+                    </div>
+                    <p class="mt-0.5 text-[9px] text-neutral-500">Each choice changes the generated reel's layout, colors and motion.</p>
                   </div>
                   <span class="px-2 py-0.5 rounded-full bg-white border border-neutral-200 text-neutral-600 text-[9px] font-semibold">
                     {{ marketingPhotoCountLabel() }}
                   </span>
                 </div>
 
-                <!-- Responsive Template Grid: 3x2 on Mobile, 6x1 on Tablet/Desktop -->
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 mb-2.5">
+                <!-- Each tile previews the style used by its generated reel. -->
+                <div class="grid grid-cols-4 gap-1.5 max-h-44 overflow-y-auto overscroll-contain pr-1 mb-2">
                   @for (design of marketingDesigns; track design.id) {
                     <button
                       type="button"
                       (click)="selectDesign(design.id)"
-                      class="rounded-xl border p-1 sm:p-1.5 text-left transition cursor-pointer flex flex-col gap-1 sm:gap-1.5 group"
+                      class="rounded-lg border p-1 text-left transition cursor-pointer flex flex-col gap-1 group"
                       [class.border-amber-500]="selectedDesignId() === design.id"
                       [class.bg-amber-50]="selectedDesignId() === design.id"
                       [class.ring-2]="selectedDesignId() === design.id"
@@ -329,28 +336,86 @@ interface MarketingDesignOption {
                       [class.border-neutral-200]="selectedDesignId() !== design.id"
                       [class.bg-white]="selectedDesignId() !== design.id"
                       [class.hover:border-amber-300]="selectedDesignId() !== design.id">
-                      <!-- Mini Visual Reel Frame Mockup -->
-                      <div class="relative w-full h-11 sm:h-12 rounded-lg overflow-hidden" [style.background]="design.swatchBg">
+                      <div class="relative w-full h-12 sm:h-14 rounded-md overflow-hidden" [style.background]="design.swatchBg">
                         <img
                           [src]="marketingSourceImages()[0]"
                           [alt]="design.name"
-                          class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition duration-300"
-                          [class.rounded-full]="design.id === 'royal-gold'"
-                          [class.p-1]="design.id === 'royal-gold' || design.id === 'minimal-editorial'" />
-                        <div class="absolute inset-0 pointer-events-none"
-                          [class.border-2]="design.id === 'bridal-crimson' || design.id === 'diamond-prism'"
-                          [class.border-rose-300/70]="design.id === 'bridal-crimson'"
-                          [class.border-cyan-300/70]="design.id === 'diamond-prism'"></div>
-                        <span class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[7px] sm:text-[8px] font-bold text-white leading-none">
-                          {{ design.effectLabel }}
-                        </span>
+                          class="absolute inset-0 h-full w-full object-cover opacity-85 transition duration-300 group-hover:scale-105">
+                        @if (design.id === 'rate-pulse') {
+                          <div class="absolute inset-0 bg-gradient-to-br from-emerald-950 via-emerald-900/20 to-black"></div>
+                          <div class="absolute -right-6 top-1/4 h-20 w-20 rotate-45 border-2 border-amber-300/70"></div>
+                          <span class="absolute left-2 top-1.5 text-[7px] font-bold uppercase tracking-wider text-emerald-50">MARKET PULSE · {{ service.settings().shopName }}</span>
+                          <div class="absolute inset-x-2 bottom-1 rounded-lg bg-black/75 p-1.5 text-center">
+                            <span class="block text-[6px] font-bold uppercase text-emerald-100">24K / 10g</span>
+                            <span class="block text-[10px] font-extrabold text-amber-300">₹{{ service.settings().goldRate24k | number:'1.0-0' }}</span>
+                            <span class="block text-[6px] text-white">22K ₹{{ service.settings().goldRate22k | number:'1.0-0' }} · 20K ₹{{ (service.settings().goldRate24k * 20 / 24) | number:'1.0-0' }}</span>
+                          </div>
+                        } @else if (design.id === 'atelier-market') {
+                          <div class="absolute inset-1 border border-amber-100/90"></div>
+                          <div class="absolute inset-x-2 bottom-1 bg-stone-50/95 px-1.5 py-1 text-stone-900">
+                            <span class="block text-[6px] font-semibold uppercase tracking-widest text-stone-500">Atelier daily quote</span>
+                            <span class="block truncate text-[8px] font-serif font-bold">{{ productForm.get('name')?.value || 'Signature jewellery' }}</span>
+                            <span class="block text-[7px] font-bold text-amber-800">22K · ₹{{ service.settings().goldRate22k | number:'1.0-0' }} / 10g</span>
+                          </div>
+                        } @else if (design.id === 'ruby-ledger') {
+                          <div class="absolute inset-x-0 bottom-0 h-3/5 bg-rose-950/95"></div>
+                          <span class="absolute left-2 top-2 text-[7px] font-extrabold uppercase tracking-widest text-rose-100">Ruby rate ledger</span>
+                          <div class="absolute inset-x-2 bottom-1 space-y-0.5 text-[6px] text-white">
+                            <div class="flex justify-between border-b border-rose-200/30 py-0.5"><span>24K · 10g</span><b>₹{{ service.settings().goldRate24k | number:'1.0-0' }}</b></div>
+                            <div class="flex justify-between border-b border-rose-200/30 py-0.5"><span>22K · 10g</span><b>₹{{ service.settings().goldRate22k | number:'1.0-0' }}</b></div>
+                            <div class="flex justify-between py-0.5"><span>20K · 10g</span><b>₹{{ (service.settings().goldRate24k * 20 / 24) | number:'1.0-0' }}</b></div>
+                          </div>
+                        } @else if (design.id === 'prism-market') {
+                          <div class="absolute inset-0 bg-gradient-to-br from-sky-950/20 to-[#07172b]/95"></div>
+                          <div class="absolute left-1/2 top-1/3 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-cyan-100/70"></div>
+                          <span class="absolute left-2 top-2 text-[7px] font-bold uppercase tracking-widest text-cyan-100">Gold index</span>
+                          <div class="absolute inset-x-2 bottom-1 flex items-end justify-between rounded bg-slate-950/85 px-1.5 py-1 text-[6px] text-white">
+                            <span>24K<br><b class="text-cyan-200">₹{{ service.settings().goldRate24k | number:'1.0-0' }}</b></span>
+                            <span>22K<br><b class="text-cyan-200">₹{{ service.settings().goldRate22k | number:'1.0-0' }}</b></span>
+                            <span>20K<br><b class="text-cyan-200">₹{{ (service.settings().goldRate24k * 20 / 24) | number:'1.0-0' }}</b></span>
+                          </div>
+                        } @else if (design.id === 'royal-gold') {
+                          <div class="absolute inset-1 rounded-full border border-amber-200/80"></div>
+                          <div class="absolute inset-2 rounded-full border border-amber-200/35"></div>
+                          <span class="absolute inset-x-0 top-1 text-center text-[7px] font-extrabold tracking-[0.2em] text-amber-100">ROYAL SIGNATURE</span>
+                          <span class="absolute inset-x-0 bottom-1 truncate px-2 text-center text-[8px] font-bold text-amber-100">{{ productForm.get('name')?.value || 'Signature jewellery' }}</span>
+                        } @else if (design.id === 'bridal-crimson') {
+                          <div class="absolute inset-0 bg-gradient-to-t from-rose-950 via-rose-950/25 to-transparent"></div>
+                          <div class="absolute inset-1 border border-rose-200/80"></div>
+                          <span class="absolute left-2 top-2 rounded-sm bg-rose-950/80 px-1.5 py-0.5 text-[7px] font-bold tracking-wider text-rose-100">BRIDAL EDITION</span>
+                          <span class="absolute bottom-1.5 left-2 right-2 truncate text-[9px] font-serif font-bold italic text-white">{{ productForm.get('name')?.value || 'Bridal jewellery' }}</span>
+                        } @else if (design.id === 'minimal-editorial') {
+                          <div class="absolute inset-x-0 bottom-0 bg-stone-50/95 px-2 py-1">
+                            <span class="block text-[7px] font-semibold uppercase tracking-[0.18em] text-stone-500">Atelier curation</span>
+                            <span class="block truncate text-[9px] font-serif font-bold text-stone-900">{{ productForm.get('name')?.value || 'The signature piece' }}</span>
+                          </div>
+                          <span class="absolute right-2 top-2 bg-white/90 px-1.5 py-0.5 text-[7px] font-bold text-stone-700">₹{{ (productForm.get('sellingPrice')?.value || 0) | number:'1.0-0' }}</span>
+                        } @else if (design.id === 'festival-spotlight') {
+                          <div class="absolute inset-0 bg-gradient-to-br from-emerald-950/75 via-transparent to-emerald-950/70"></div>
+                          <span class="absolute right-2 top-2 rotate-3 rounded-sm bg-amber-300 px-1.5 py-1 text-[7px] font-extrabold uppercase tracking-wide text-emerald-950">Festive spotlight</span>
+                          <span class="absolute bottom-1.5 left-2 right-2 truncate text-[9px] font-extrabold text-amber-100">{{ productForm.get('name')?.value || 'Celebrate in gold' }}</span>
+                        } @else if (design.id === 'diamond-prism') {
+                          <div class="absolute inset-0 bg-sky-950/35"></div>
+                          <div class="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-cyan-100/80"></div>
+                          <div class="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-sky-200/70"></div>
+                          <span class="absolute inset-x-0 bottom-1 text-center text-[8px] font-bold uppercase tracking-[0.18em] text-cyan-50">Prism showcase</span>
+                        } @else {
+                          <div class="absolute inset-y-0 left-0 flex w-3 flex-col justify-around bg-neutral-950/90 px-0.5">
+                            <span class="h-1 w-2 rounded-sm bg-neutral-400"></span><span class="h-1 w-2 rounded-sm bg-neutral-400"></span><span class="h-1 w-2 rounded-sm bg-neutral-400"></span>
+                          </div>
+                          <div class="absolute inset-y-0 right-0 flex w-3 flex-col justify-around bg-neutral-950/90 px-0.5">
+                            <span class="h-1 w-2 rounded-sm bg-neutral-400"></span><span class="h-1 w-2 rounded-sm bg-neutral-400"></span><span class="h-1 w-2 rounded-sm bg-neutral-400"></span>
+                          </div>
+                          <span class="absolute inset-x-4 top-1 truncate text-center text-[7px] font-semibold text-white">{{ productForm.get('name')?.value || 'Jewellery piece' }}</span>
+                          <span class="absolute inset-x-4 bottom-1 bg-neutral-950/85 py-0.5 text-center text-[7px] font-bold uppercase tracking-wider text-amber-100">Showroom reel</span>
+                        }
                         @if (selectedDesignId() === design.id) {
                           <span class="material-icons absolute top-1 right-1 text-[13px] sm:text-[14px] text-amber-400 drop-shadow">check_circle</span>
                         }
                       </div>
                       <div class="flex items-center justify-between gap-1 px-0.5">
-                        <span class="text-[9px] sm:text-[10px] font-bold text-neutral-800 truncate leading-none">{{ design.name }}</span>
-                        <span class="material-icons text-[11px] sm:text-[12px] shrink-0" [style.color]="design.accentHex">{{ design.icon }}</span>
+                        <span class="text-[10px] font-bold text-neutral-800 truncate leading-none">{{ design.name }}</span>
+                        <span class="material-icons text-[12px] shrink-0" [style.color]="design.accentHex">{{ design.icon }}</span>
                       </div>
                     </button>
                   }
@@ -428,7 +493,142 @@ interface MarketingDesignOption {
                 }
               </div>
             </div>
-          </div>
+              </div>
+              <aside class="min-w-0 xl:sticky xl:top-0">
+                <section class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+                  <div class="flex items-center justify-between border-b border-neutral-100 bg-neutral-50 px-3 py-2.5">
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-neutral-700">Selected Reel Preview</h4>
+                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">{{ selectedDesign().name }}</span>
+                  </div>
+                  <div class="space-y-3 p-3 sm:p-2">
+                    <div class="relative mx-auto h-[360px] w-full max-w-[300px] overflow-hidden rounded-lg border border-neutral-200" [style.background]="selectedDesign().swatchBg">
+                      @if (selectedDesignId() === 'minimal-editorial' || selectedDesignId() === 'classic-showroom' || selectedDesignId() === 'atelier-market') {
+                        <div class="absolute inset-x-4 top-12 bottom-24">
+                          <img [src]="marketingSourceImages()[0]" [alt]="productForm.get('name')?.value || 'Jewellery item preview'" class="h-full w-full object-cover">
+                        </div>
+                      } @else {
+                        <img [src]="marketingSourceImages()[0]" [alt]="productForm.get('name')?.value || 'Jewellery item preview'" class="absolute inset-0 h-full w-full object-cover">
+                      }
+
+                      @if (selectedDesignId() === 'rate-pulse') {
+                        <div class="absolute inset-0 bg-gradient-to-br from-emerald-950/20 via-transparent to-black/85"></div>
+                        <div class="absolute -right-10 top-1/4 h-36 w-36 rotate-45 border-2 border-amber-300/70"></div>
+                        <div class="absolute inset-x-0 bottom-0 bg-emerald-950/95 px-4 pb-4 pt-3 text-white">
+                          <div class="text-[8px] font-bold uppercase tracking-[0.2em] text-emerald-100">Market pulse · {{ rateDateLabel }}</div>
+                          <div class="mt-1 text-[10px] font-bold">{{ productForm.get('name')?.value || 'Jewellery item name' }}</div>
+                          <div class="mt-3 flex items-end justify-between border-t border-emerald-700 pt-2">
+                            <div><div class="text-[8px] text-emerald-100">24K · 10g</div><div class="text-sm font-extrabold text-amber-300">₹{{ service.settings().goldRate24k | number:'1.0-0' }}</div></div>
+                            <div class="text-right text-[8px] leading-relaxed">22K ₹{{ service.settings().goldRate22k | number:'1.0-0' }}<br>20K ₹{{ (service.settings().goldRate24k * 20 / 24) | number:'1.0-0' }}</div>
+                          </div>
+                        </div>
+                      } @else if (selectedDesignId() === 'atelier-market') {
+                        <div class="absolute inset-x-0 bottom-0 bg-[#f5f0e7] px-4 pb-4 pt-3 text-stone-900">
+                          <div class="text-[8px] font-semibold uppercase tracking-[0.2em] text-stone-500">Atelier daily quote</div>
+                          <div class="mt-1 truncate font-serif text-[11px] font-bold">{{ productForm.get('name')?.value || 'Signature jewellery' }}</div>
+                          <div class="mt-2 flex items-center justify-between border-t border-stone-300 pt-2">
+                            <span class="text-[8px] text-stone-600">24K / 22K / 20K · 10g</span>
+                            <span class="text-sm font-extrabold text-amber-800">₹{{ service.settings().goldRate22k | number:'1.0-0' }}</span>
+                          </div>
+                          <div class="mt-1 text-right text-[7px] text-stone-500">{{ rateDateLabel }}</div>
+                        </div>
+                        <div class="absolute right-3 top-16 border border-amber-700/50 bg-stone-50/90 px-2 py-1 text-[8px] font-bold uppercase text-amber-900">22K rate</div>
+                      } @else if (selectedDesignId() === 'ruby-ledger') {
+                        <div class="absolute inset-x-0 bottom-0 bg-rose-950/95 px-4 pb-4 pt-3 text-white">
+                          <div class="flex items-center justify-between border-b border-rose-300/40 pb-2">
+                            <span class="text-[8px] font-bold uppercase tracking-[0.2em] text-rose-200">Ruby rate ledger</span>
+                            <span class="text-[7px] text-rose-100">{{ rateDateLabel }}</span>
+                          </div>
+                          <div class="mt-1 truncate text-[9px] font-bold">{{ productForm.get('name')?.value || 'Jewellery item name' }}</div>
+                          <div class="mt-2 space-y-1 text-[8px]">
+                            <div class="flex justify-between border-b border-rose-300/20 py-1"><span>24K · 10g</span><b>₹{{ service.settings().goldRate24k | number:'1.0-0' }}</b></div>
+                            <div class="flex justify-between border-b border-rose-300/20 py-1"><span>22K · 10g</span><b>₹{{ service.settings().goldRate22k | number:'1.0-0' }}</b></div>
+                            <div class="flex justify-between py-1"><span>20K · 10g</span><b>₹{{ (service.settings().goldRate24k * 20 / 24) | number:'1.0-0' }}</b></div>
+                          </div>
+                        </div>
+                        <div class="absolute inset-y-0 left-0 w-1 bg-rose-300"></div>
+                      } @else if (selectedDesignId() === 'prism-market') {
+                        <div class="absolute inset-0 bg-gradient-to-br from-sky-950/15 to-[#07172b]/90"></div>
+                        <div class="absolute right-8 top-1/4 h-28 w-28 rotate-45 border border-cyan-100/70"></div>
+                        <div class="absolute right-12 top-[30%] h-20 w-20 rotate-45 border border-sky-200/60"></div>
+                        <div class="absolute inset-x-0 bottom-0 bg-[#07172b]/95 px-4 pb-4 pt-3 text-white">
+                          <div class="text-[8px] font-bold uppercase tracking-[0.2em] text-cyan-200">Gold index · {{ rateDateLabel }}</div>
+                          <div class="mt-1 truncate text-[10px] font-bold">{{ productForm.get('name')?.value || 'Jewellery item name' }}</div>
+                          <div class="mt-2 grid grid-cols-3 gap-1 border-t border-cyan-400/30 pt-2 text-center text-[8px]">
+                            <div><span class="block text-cyan-200">24K</span><b>₹{{ service.settings().goldRate24k | number:'1.0-0' }}</b></div>
+                            <div><span class="block text-cyan-200">22K</span><b>₹{{ service.settings().goldRate22k | number:'1.0-0' }}</b></div>
+                            <div><span class="block text-cyan-200">20K</span><b>₹{{ (service.settings().goldRate24k * 20 / 24) | number:'1.0-0' }}</b></div>
+                          </div>
+                        </div>
+                      } @else if (selectedDesignId() === 'royal-gold') {
+                        <div class="absolute inset-3 rounded-full border border-amber-200/75"></div>
+                        <div class="absolute inset-7 rounded-full border border-amber-100/35"></div>
+                        <div class="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/90 to-transparent"></div>
+                      } @else if (selectedDesignId() === 'bridal-crimson') {
+                        <div class="absolute inset-x-0 bottom-0 h-[27%] bg-rose-950"></div>
+                        <div class="absolute inset-x-4 bottom-[27%] h-px bg-rose-200/70"></div>
+                      } @else if (selectedDesignId() === 'minimal-editorial') {
+                        <div class="absolute inset-x-3 bottom-3 h-1 border-t border-stone-300"></div>
+                      } @else if (selectedDesignId() === 'festival-spotlight') {
+                        <div class="absolute inset-x-0 bottom-0 h-1/4 bg-emerald-950/95"></div>
+                        <div class="absolute right-3 top-16 rotate-3 bg-amber-300 px-2 py-1 text-[8px] font-extrabold uppercase text-emerald-950">Festive</div>
+                      } @else if (selectedDesignId() === 'diamond-prism') {
+                        <div class="absolute inset-x-0 bottom-0 h-1/4 bg-[#0a1128]/95"></div>
+                        <div class="absolute left-1/2 top-1/3 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-cyan-100/75"></div>
+                        <div class="absolute left-1/2 top-1/3 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-sky-200/70"></div>
+                      } @else {
+                        <div class="absolute inset-y-0 left-0 w-4 bg-neutral-950/95"></div>
+                        <div class="absolute inset-y-0 right-0 w-4 bg-neutral-950/95"></div>
+                        <div class="absolute inset-x-4 bottom-0 h-1/4 bg-neutral-950/95"></div>
+                      }
+
+                      <div class="absolute inset-x-3 top-3 flex items-center justify-between gap-2 rounded bg-black/70 px-2 py-1.5 text-[8px] font-bold text-white"
+                        [class.bg-white/90]="selectedDesignId() === 'minimal-editorial' || selectedDesignId() === 'atelier-market'"
+                        [class.text-neutral-900]="selectedDesignId() === 'minimal-editorial' || selectedDesignId() === 'atelier-market'">
+                        <span class="truncate uppercase tracking-wide">{{ service.settings().shopName }}</span>
+                        <span class="shrink-0" [style.color]="selectedDesign().accentHex">{{ selectedDesign().badge }}</span>
+                      </div>
+
+                      @if (selectedDesignId() === 'minimal-editorial') {
+                        <div class="absolute inset-x-4 bottom-4 text-neutral-900">
+                          <div class="truncate text-[10px] font-semibold">{{ productForm.get('name')?.value || 'Jewellery item name' }}</div>
+                          <div class="mt-1 flex items-center justify-between gap-2 text-[9px] text-stone-600">
+                            <span>SKU {{ productForm.get('code')?.value || '—' }}</span>
+                            <span class="font-bold text-amber-800">₹{{ (productForm.get('sellingPrice')?.value || 0) | number:'1.0-0' }}</span>
+                          </div>
+                        </div>
+                      } @else if (selectedDesignId() === 'classic-showroom') {
+                        <div class="absolute inset-x-5 bottom-3 text-center text-white">
+                          <div class="truncate text-[10px] font-bold">{{ productForm.get('name')?.value || 'Jewellery item name' }}</div>
+                          <div class="mt-1 text-[11px] font-extrabold text-amber-300">₹{{ (productForm.get('sellingPrice')?.value || 0) | number:'1.0-0' }}</div>
+                        </div>
+                      } @else if (selectedDesignId() === 'royal-gold' || selectedDesignId() === 'bridal-crimson' || selectedDesignId() === 'festival-spotlight' || selectedDesignId() === 'diamond-prism') {
+                        <div class="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2 text-white">
+                          <div class="min-w-0">
+                            <div class="truncate text-[10px] font-bold">{{ productForm.get('name')?.value || 'Jewellery item name' }}</div>
+                            <div class="mt-0.5 truncate text-[8px] text-white/80">SKU {{ productForm.get('code')?.value || '—' }} · {{ productForm.get('netWeight')?.value || 0 }}g</div>
+                          </div>
+                          <span class="shrink-0 text-[11px] font-extrabold" [style.color]="selectedDesign().accentHex">₹{{ (productForm.get('sellingPrice')?.value || 0) | number:'1.0-0' }}</span>
+                        </div>
+                      }
+                    </div>
+                    <div class="space-y-2 rounded-lg border border-neutral-200 p-3 text-[10px]">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-neutral-500">Metal &amp; Purity</span>
+                        <span class="text-right font-semibold text-neutral-800">{{ productForm.get('metalType')?.value }} · {{ productForm.get('purity')?.value }}</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-neutral-500">Gross / Net Wt</span>
+                        <span class="font-semibold tabular-nums text-neutral-800">{{ productForm.get('grossWeight')?.value || 0 }}g / {{ productForm.get('netWeight')?.value || 0 }}g</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 border-t border-neutral-100 pt-2">
+                        <span class="font-semibold text-neutral-600">Selling Price</span>
+                        <span class="text-sm font-extrabold tabular-nums text-rose-800">₹{{ (productForm.get('sellingPrice')?.value || 0) | number:'1.0-0' }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </aside>
+            </div>
           </div>
 
           <!-- Fixed Modal Footer Actions -->
@@ -510,10 +710,52 @@ export class ProductModal implements OnInit {
       icon: 'theaters',
       swatchBg: '#242220',
       accentHex: '#e4e4e7'
+    },
+    {
+      id: 'rate-pulse',
+      name: 'Rate Pulse',
+      effectLabel: 'Live Market',
+      badge: 'GOLD MARKET',
+      icon: 'currency_rupee',
+      swatchBg: '#063b32',
+      accentHex: '#fbbf24'
+    },
+    {
+      id: 'atelier-market',
+      name: 'Atelier Market',
+      effectLabel: 'Editorial Rates',
+      badge: 'DAILY GOLD EDITION',
+      icon: 'style',
+      swatchBg: '#f5f0e7',
+      accentHex: '#a16207'
+    },
+    {
+      id: 'ruby-ledger',
+      name: 'Ruby Ledger',
+      effectLabel: 'Rate Index',
+      badge: "TODAY'S RATE",
+      icon: 'receipt_long',
+      swatchBg: '#3b0a1a',
+      accentHex: '#fda4af'
+    },
+    {
+      id: 'prism-market',
+      name: 'Prism Market',
+      effectLabel: 'Market Facets',
+      badge: 'GOLD INDEX',
+      icon: 'diamond',
+      swatchBg: '#07172b',
+      accentHex: '#38bdf8'
     }
   ];
 
   productForm!: FormGroup;
+  readonly rateDateLabel = new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    weekday: 'long'
+  }).format(new Date()).toUpperCase();
   isEdit = signal<boolean>(false);
   imagePreview = signal<string>(this.defaultImage);
   hasCustomImage = signal<boolean>(false);
@@ -562,21 +804,21 @@ export class ProductModal implements OnInit {
     this.desktopImages.set(initialGallery);
     this.videoPreview.set(prod?.videoUrl || null);
 
-    const initialCode = prod?.code || this.prefillCode() || ('JWL-' + Math.floor(1000 + Math.random() * 9000));
+    const initialCode = prod?.code || this.prefillCode() || '';
 
     this.productForm = this.fb.group({
       name: [prod?.name || '', Validators.required],
       code: [initialCode, Validators.required],
-      category: [prod?.category || 'Gold', Validators.required],
-      metalType: [prod?.metalType || '22K Gold', Validators.required],
-      purity: [prod?.purity || '916 Hallmarked', Validators.required],
-      grossWeight: [prod?.grossWeight || 10.0, [Validators.required, Validators.min(0.1)]],
-      netWeight: [prod?.netWeight || 9.5, [Validators.required, Validators.min(0.1)]],
-      jewelleryRate: [prod?.jewelleryRate ?? this.service.settings().goldRate22k / 10, [Validators.required, Validators.min(1)]],
-      makingCharges: [prod?.makingCharges || 2500],
-      sellingPrice: [prod?.sellingPrice || 72000, [Validators.required, Validators.min(1)]],
-      quantity: [prod?.quantity ?? 1, [Validators.required, Validators.min(0)]],
-      image: [initialImage],
+      category: [prod?.category ?? '', Validators.required],
+      metalType: [prod?.metalType ?? '', Validators.required],
+      purity: [prod?.purity ?? '', Validators.required],
+      grossWeight: [prod?.grossWeight ?? '', [Validators.required, Validators.min(0.1)]],
+      netWeight: [prod?.netWeight ?? '', [Validators.required, Validators.min(0.1)]],
+      jewelleryRate: [prod?.jewelleryRate ?? '', [Validators.required, Validators.min(1)]],
+      makingCharges: [prod?.makingCharges ?? ''],
+      sellingPrice: [prod?.sellingPrice ?? '', [Validators.required, Validators.min(1)]],
+      quantity: [prod?.quantity ?? '', [Validators.required, Validators.min(0)]],
+      image: [prod?.image || ''],
       images: [initialGallery.length ? initialGallery : undefined],
       videoUrl: [prod?.videoUrl || undefined],
       videoLabel: [prod?.videoLabel || undefined]
@@ -680,7 +922,7 @@ export class ProductModal implements OnInit {
     if (!updated.length) {
       this.imagePreview.set(this.defaultImage);
       this.hasCustomImage.set(false);
-      this.productForm.patchValue({ image: this.defaultImage, images: undefined });
+      this.productForm.patchValue({ image: '', images: undefined });
       return;
     }
 
@@ -745,7 +987,7 @@ export class ProductModal implements OnInit {
     this.hasCustomImage.set(false);
     this.desktopImages.set([]);
     this.imageError.set(null);
-    this.productForm.patchValue({ image: this.defaultImage, images: undefined });
+    this.productForm.patchValue({ image: '', images: undefined });
   }
 
   selectDesign(id: MarketingDesignId) {
@@ -790,7 +1032,7 @@ export class ProductModal implements OnInit {
       const images = loaded.filter((img): img is HTMLImageElement => !!img);
 
       const width = 720;
-      const height = 720;
+      const height = ['rate-pulse', 'atelier-market', 'ruby-ledger', 'prism-market'].includes(design.id) ? 1280 : 720;
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
@@ -839,7 +1081,11 @@ export class ProductModal implements OnInit {
           code: productCode,
           tagline,
           netWeight,
-          sellingPrice
+          sellingPrice,
+          goldRate24k: shop.goldRate24k,
+          goldRate22k: shop.goldRate22k,
+          goldRate20k: Math.round(shop.goldRate24k * 20 / 24),
+          rateDate: this.rateDateLabel
         }, t);
         this.reelProgress.set(Math.min(99, Math.round(5 + t * 93)));
         await new Promise((resolve) => window.setTimeout(resolve, 33));
@@ -918,18 +1164,34 @@ export class ProductModal implements OnInit {
       tagline: string;
       netWeight: number;
       sellingPrice: number;
+      goldRate24k: number;
+      goldRate22k: number;
+      goldRate20k: number;
+      rateDate: string;
     },
     t: number
   ) {
-    const isEditorial = design.id === 'minimal-editorial';
-    const isCrimson = design.id === 'bridal-crimson';
+    const isEditorial = design.id === 'minimal-editorial' || design.id === 'atelier-market';
+    const isCrimson = design.id === 'bridal-crimson' || design.id === 'ruby-ledger';
     const isFestive = design.id === 'festival-spotlight';
-    const isPrism = design.id === 'diamond-prism';
+    const isPrism = design.id === 'diamond-prism' || design.id === 'prism-market';
     const isCatalog = design.id === 'classic-showroom';
     const isRoyal = design.id === 'royal-gold';
+    const isRatePulse = design.id === 'rate-pulse';
+    const isAtelierMarket = design.id === 'atelier-market';
+    const isRubyLedger = design.id === 'ruby-ledger';
+    const isPrismMarket = design.id === 'prism-market';
 
     // Backdrop fill
-    if (isEditorial) {
+    if (isRatePulse) {
+      ctx.fillStyle = '#062b25';
+    } else if (isAtelierMarket) {
+      ctx.fillStyle = '#f5f0e7';
+    } else if (isRubyLedger) {
+      ctx.fillStyle = '#300714';
+    } else if (isPrismMarket) {
+      ctx.fillStyle = '#07172b';
+    } else if (isEditorial) {
       ctx.fillStyle = '#fafaf9';
     } else if (isCrimson) {
       ctx.fillStyle = '#25060d';
@@ -955,7 +1217,13 @@ export class ProductModal implements OnInit {
     const photoX = frameMargin;
     const photoY = isEditorial ? 82 : isCatalog ? 74 : 0;
     const photoW = w - frameMargin * 2;
-    const photoH = isEditorial ? h - 248 : isCatalog ? h - 220 : h;
+    const photoH = isAtelierMarket ? h - 512
+      : isCatalog ? h - 220
+        : design.id === 'minimal-editorial' ? h - 248
+          : isRatePulse ? h - 360
+            : isRubyLedger ? h - 420
+              : isPrismMarket ? h - 320
+                : isCrimson ? h - 190 : h;
 
     ctx.save();
     ctx.beginPath();
@@ -1044,7 +1312,7 @@ export class ProductModal implements OnInit {
     }
 
     // Floating sparkle / bokeh particles
-    if (isRoyal || isCrimson || isFestive || isPrism) {
+    if (isRoyal || isCrimson || isFestive || isPrism || isRatePulse) {
       for (let i = 0; i < 14; i++) {
         const px = ((i * 73 + 45 + Math.sin(t * 6 + i) * 14) % (w - 80)) + 40;
         const py = h - (((t * 480 + i * 67) % (h - 140)) + 60);
@@ -1085,54 +1353,309 @@ export class ProductModal implements OnInit {
       ctx.fillRect(bx, 10, barW * fillRatio, 4);
     }
 
-    // Top Header Bar
-    ctx.fillStyle = isEditorial ? '#1c1917' : 'rgba(15, 15, 18, 0.84)';
+    // Header treatment follows each reel's visual identity.
+    const headerFill = isRatePulse ? 'rgba(4, 59, 50, 0.96)'
+      : isAtelierMarket ? 'rgba(245, 240, 231, 0.96)'
+        : isRubyLedger ? 'rgba(61, 8, 24, 0.96)'
+          : isPrismMarket ? 'rgba(7, 23, 43, 0.96)'
+      : isEditorial ? '#f5f5f4'
+      : isCrimson ? 'rgba(61, 8, 24, 0.96)'
+        : isFestive ? 'rgba(4, 47, 46, 0.94)'
+          : isPrism ? 'rgba(10, 17, 40, 0.94)'
+            : isCatalog ? 'rgba(9, 9, 11, 0.96)'
+              : 'rgba(28, 19, 6, 0.92)';
+    ctx.fillStyle = headerFill;
     ctx.fillRect(32, 24, w - 64, 40);
-    ctx.fillStyle = isEditorial ? '#fef3c7' : design.accentHex;
+    ctx.fillStyle = isEditorial ? '#1c1917' : '#ffffff';
     ctx.font = 'bold 17px sans-serif';
     ctx.fillText(info.shopName.toUpperCase(), 48, 50);
 
     const badgeText = count > 1 ? `${design.badge}  •  0${activeIdx + 1}/0${count}` : design.badge;
     ctx.font = 'bold 12px sans-serif';
     const badgeWidth = ctx.measureText(badgeText).width;
-    ctx.fillStyle = isEditorial ? '#e7e5e4' : '#ffffff';
+    ctx.fillStyle = isEditorial ? '#78716c' : design.accentHex;
     ctx.fillText(badgeText, w - badgeWidth - 48, 49);
 
-    // Kinetic Intro Slide-Up Motion for Title & Price
+    // Each template uses its own product-card composition.
     const enterP = Math.min(1, t / 0.16);
     const enterEase = 1 - Math.pow(1 - enterP, 3);
     const slideOffset = (1 - enterEase) * 28;
-
-    const titleColor = isEditorial ? '#1c1917' : '#ffffff';
-    const subColor = isEditorial ? '#57534e' : '#e5e5e5';
-    const accentColor = isEditorial ? '#b45309' : design.accentHex;
-
+    const priceText = `₹${Math.round(info.sellingPrice).toLocaleString('en-IN')}`;
+    const shortTitle = info.title.slice(0, 25);
     ctx.save();
     ctx.globalAlpha = enterEase;
 
-    ctx.fillStyle = accentColor;
-    ctx.font = 'bold 17px monospace';
-    ctx.fillText(`${info.code}  •  ${info.tagline.toUpperCase().slice(0, 34)}`, 36, h - 126 + slideOffset);
-
-    ctx.fillStyle = titleColor;
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(info.title.slice(0, 30), 36, h - 82 + slideOffset);
-
-    ctx.fillStyle = subColor;
-    ctx.font = '600 21px sans-serif';
-    ctx.fillText(`Net Wt: ${info.netWeight}g`, 36, h - 42 + slideOffset);
-
-    // Subtle Festive Price Pulse
-    const pricePulse = isFestive ? 1 + Math.sin(t * Math.PI * 6) * 0.04 : 1;
-    const priceText = `₹${Math.round(info.sellingPrice).toLocaleString('en-IN')}`;
-    ctx.font = 'bold 34px sans-serif';
-    const priceW = ctx.measureText(priceText).width;
-    ctx.save();
-    ctx.translate(w - 36 - priceW / 2, h - 40 + slideOffset);
-    ctx.scale(pricePulse, pricePulse);
-    ctx.fillStyle = accentColor;
-    ctx.fillText(priceText, -priceW / 2, 0);
-    ctx.restore();
+    if (design.id === 'minimal-editorial') {
+      ctx.strokeStyle = '#d6d3d1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(44, h - 152);
+      ctx.lineTo(w - 44, h - 152);
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#78716c';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(`${info.code}  •  ${info.tagline.toUpperCase().slice(0, 28)}`, 48, h - 125 + slideOffset);
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 30px Georgia, serif';
+      ctx.fillText(shortTitle, 48, h - 82 + slideOffset);
+      ctx.fillStyle = '#57534e';
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(`Net weight  ${info.netWeight}g`, 48, h - 48 + slideOffset);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#b45309';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(priceText, w - 48, h - 48 + slideOffset);
+      ctx.textAlign = 'left';
+    } else if (isCatalog) {
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(42, h - 146, w - 84, 146);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('SHOWROOM REEL  •  ' + info.code, w / 2, h - 120 + slideOffset);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 29px Georgia, serif';
+      ctx.fillText(shortTitle, w / 2, h - 82 + slideOffset);
+      ctx.fillStyle = design.accentHex;
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(priceText, w / 2, h - 38 + slideOffset);
+      ctx.textAlign = 'left';
+    } else if (design.id === 'bridal-crimson') {
+      ctx.fillStyle = '#3d0818';
+      ctx.fillRect(0, h - 190, w, 190);
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+      ctx.fillRect(36, h - 178, 3, 154);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`BRIDAL EDITION  •  ${info.code}`, 54, h - 150 + slideOffset);
+      ctx.fillStyle = '#fff1f2';
+      ctx.font = 'bold 31px Georgia, serif';
+      ctx.fillText(shortTitle, 54, h - 104 + slideOffset);
+      ctx.fillStyle = '#fecdd3';
+      ctx.font = '600 17px sans-serif';
+      ctx.fillText(`${info.netWeight}g  •  ${info.tagline.toUpperCase().slice(0, 20)}`, 54, h - 67 + slideOffset);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(priceText, w - 34, h - 37 + slideOffset);
+      ctx.textAlign = 'left';
+    } else if (isFestive) {
+      ctx.fillStyle = '#042f2e';
+      ctx.fillRect(0, h - 184, w, 184);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(36, h - 169, 78, 3);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`FESTIVE SPOTLIGHT  •  ${info.code}`, 36, h - 143 + slideOffset);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(shortTitle, 36, h - 99 + slideOffset);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '600 17px sans-serif';
+      ctx.fillText(`${info.netWeight}g  •  ${info.tagline.toUpperCase().slice(0, 22)}`, 36, h - 64 + slideOffset);
+      const pricePulse = 1 + Math.sin(t * Math.PI * 6) * 0.04;
+      ctx.save();
+      ctx.translate(w - 124, h - 77 + slideOffset);
+      ctx.scale(pricePulse, pricePulse);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-94, -28, 188, 56);
+      ctx.fillStyle = '#052e2b';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(priceText, 0, 10);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    } else if (design.id === 'diamond-prism') {
+      ctx.fillStyle = '#0a1128';
+      ctx.fillRect(0, h - 180, w, 180);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(36, h - 177);
+      ctx.lineTo(w - 36, h - 177);
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(`PRISM SHOWCASE  •  ${info.code}`, 40, h - 150 + slideOffset);
+      ctx.fillStyle = '#f0f9ff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(shortTitle, 40, h - 106 + slideOffset);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '600 17px sans-serif';
+      ctx.fillText(`${info.netWeight}g  •  ${info.tagline.toUpperCase().slice(0, 22)}`, 40, h - 68 + slideOffset);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(priceText, w - 38, h - 33 + slideOffset);
+      ctx.textAlign = 'left';
+    } else if (isRatePulse) {
+      const panelTop = h - 360;
+      ctx.fillStyle = '#062b25';
+      ctx.fillRect(0, panelTop, w, 360);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, panelTop + 12);
+      ctx.lineTo(w, panelTop - 18);
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`MARKET PULSE  ·  ${info.rateDate.toUpperCase()}`, w / 2, panelTop + 50);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('24K PURE GOLD  /  10 GRAMS', w / 2, panelTop + 92);
+      const ratePulse = 1 + Math.sin(t * Math.PI * 4) * 0.025;
+      ctx.save();
+      ctx.translate(w / 2, panelTop + 150);
+      ctx.scale(ratePulse, ratePulse);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(`₹${Math.round(info.goldRate24k).toLocaleString('en-IN')}`, 0, 0);
+      ctx.restore();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 17px sans-serif';
+      ctx.fillText(`22K  ₹${Math.round(info.goldRate22k).toLocaleString('en-IN')}`, w * 0.32, panelTop + 220);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillText(`20K  ₹${Math.round(info.goldRate20k).toLocaleString('en-IN')}`, w * 0.72, panelTop + 220);
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = '600 14px sans-serif';
+      ctx.fillText(`${shortTitle}  ·  ${info.netWeight}g`, w / 2, panelTop + 275);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(info.shopName, w / 2, panelTop + 318);
+      ctx.textAlign = 'left';
+    } else if (isAtelierMarket) {
+      const panelTop = h - 430;
+      ctx.fillStyle = '#f5f0e7';
+      ctx.fillRect(0, panelTop, w, 430);
+      ctx.strokeStyle = '#c9a45c';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(48, panelTop + 24);
+      ctx.lineTo(w - 48, panelTop + 24);
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#78716c';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`ATELIER MARKET NOTE  ·  ${info.rateDate.toUpperCase()}`, 48, panelTop + 58);
+      ctx.fillStyle = '#292524';
+      ctx.font = 'bold 17px Georgia, serif';
+      ctx.fillText(shortTitle, 48, panelTop + 96);
+      ctx.fillStyle = '#a16207';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('22K GOLD  /  PER 10 GRAMS', 48, panelTop + 144);
+      ctx.fillStyle = '#78350f';
+      ctx.font = 'bold 48px Georgia, serif';
+      ctx.fillText(`₹${Math.round(info.goldRate22k).toLocaleString('en-IN')}`, 48, panelTop + 202);
+      ctx.strokeStyle = '#d6d3d1';
+      ctx.beginPath();
+      ctx.moveTo(48, panelTop + 230);
+      ctx.lineTo(w - 48, panelTop + 230);
+      ctx.stroke();
+      ctx.fillStyle = '#57534e';
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText(`24K  ₹${Math.round(info.goldRate24k).toLocaleString('en-IN')}`, 48, panelTop + 272);
+      ctx.fillText(`20K  ₹${Math.round(info.goldRate20k).toLocaleString('en-IN')}`, 48, panelTop + 304);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#78716c';
+      ctx.font = '600 14px sans-serif';
+      ctx.fillText(`${info.shopName}  ·  ${info.code}`, w - 48, panelTop + 366);
+      ctx.textAlign = 'left';
+    } else if (isRubyLedger) {
+      const panelTop = h - 420;
+      ctx.fillStyle = '#3b0a1a';
+      ctx.fillRect(0, panelTop, w, 420);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(34, panelTop + 26, 5, 344);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fecdd3';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('RUBY RATE LEDGER', 58, panelTop + 56);
+      ctx.fillStyle = '#fff1f2';
+      ctx.font = '600 13px sans-serif';
+      ctx.fillText(info.rateDate.toUpperCase(), 58, panelTop + 82);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 25px Georgia, serif';
+      ctx.fillText(shortTitle, 58, panelTop + 126);
+      const rows = [
+        { label: '24K GOLD  ·  10G', value: info.goldRate24k },
+        { label: '22K GOLD  ·  10G', value: info.goldRate22k },
+        { label: '20K GOLD  ·  10G', value: info.goldRate20k }
+      ];
+      rows.forEach((row, index) => {
+        const rowY = panelTop + 174 + index * 58;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillRect(58, rowY - 24, w - 94, 44);
+        ctx.fillStyle = '#fecdd3';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(row.label, 72, rowY + 3);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`₹${Math.round(row.value).toLocaleString('en-IN')}`, w - 52, rowY + 3);
+        ctx.textAlign = 'left';
+      });
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '600 13px sans-serif';
+      ctx.fillText(`${info.shopName}  ·  ${info.code}`, 58, panelTop + 380);
+    } else if (isPrismMarket) {
+      const panelTop = h - 320;
+      ctx.fillStyle = '#07172b';
+      ctx.fillRect(0, panelTop, w, 320);
+      ctx.save();
+      ctx.translate(w - 122, panelTop + 166);
+      ctx.rotate(t * Math.PI * 0.35);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-92, -92, 184, 184);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+      ctx.strokeRect(-92, -92, 184, 184);
+      ctx.restore();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`GOLD INDEX  ·  ${info.rateDate.toUpperCase()}`, 42, panelTop + 48);
+      ctx.fillStyle = '#f0f9ff';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText(shortTitle, 42, panelTop + 86);
+      const rows = [
+        { label: '24K', value: info.goldRate24k },
+        { label: '22K', value: info.goldRate22k },
+        { label: '20K', value: info.goldRate20k }
+      ];
+      rows.forEach((row, index) => {
+        const rowY = panelTop + 132 + index * 52;
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`${row.label} / 10G`, 42, rowY);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`₹${Math.round(row.value).toLocaleString('en-IN')}`, 172, rowY);
+      });
+      ctx.textAlign = 'left';
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`ROYAL SIGNATURE  •  ${info.code}`, 38, h - 132 + slideOffset);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillText(shortTitle, 38, h - 87 + slideOffset);
+      ctx.fillStyle = '#e5e5e5';
+      ctx.font = '600 19px sans-serif';
+      ctx.fillText(`${info.netWeight}g  •  ${info.tagline.toUpperCase().slice(0, 20)}`, 38, h - 48 + slideOffset);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(priceText, w - 38, h - 43 + slideOffset);
+      ctx.textAlign = 'left';
+    }
 
     ctx.restore();
 

@@ -15,6 +15,7 @@ import { JewelleryService } from './services/jewellery.service';
 type SubViewRoute =
   | 'catalog'
   | 'girwa'
+  | 'item-category'
   | 'purchases'
   | 'suppliers'
   | 'expenses'
@@ -32,6 +33,7 @@ function isMainTab(value: unknown): value is TabType {
 function isSubViewRoute(value: string): value is SubViewRoute {
   return value === 'catalog'
     || value === 'girwa'
+    || value === 'item-category'
     || value === 'purchases'
     || value === 'suppliers'
     || value === 'expenses'

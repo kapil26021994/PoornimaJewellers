@@ -9,10 +9,10 @@ import { GirwaRecord } from '../models/jewellery.model';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="fixed inset-0 z-[60] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[94dvh] flex flex-col overflow-hidden border border-amber-500/20 native-sheet">
+    <div id="girwa-receipt-modal-root" class="fixed inset-0 z-[60] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="girwa-modal-dialog bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[94dvh] flex flex-col overflow-hidden border border-amber-500/20 native-sheet">
         <!-- Header Actions -->
-        <div class="bg-neutral-900 text-white px-4 pt-2.5 pb-3.5 sm:p-4 border-b border-amber-500/20 shrink-0">
+        <div class="girwa-modal-actions bg-neutral-900 text-white px-2 pt-2.5 pb-3.5 sm:p-4 border-b border-amber-500/20 shrink-0">
           <div class="w-10 h-1 bg-neutral-700 rounded-full mx-auto mb-2.5 sm:hidden"></div>
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center space-x-2 min-w-0">
@@ -33,29 +33,31 @@ import { GirwaRecord } from '../models/jewellery.model';
         </div>
 
         <!-- Printable Girvi Parcha Body -->
-        <div class="p-3 sm:p-6 overflow-y-auto text-neutral-800 flex-1 bg-neutral-100/70">
-          <div class="bg-white p-4 sm:p-6 rounded-xl shadow-xs border border-neutral-300 space-y-4 text-xs">
+        <div class="girwa-modal-body p-2 sm:p-3 overflow-y-auto text-neutral-800 flex-1 bg-neutral-100/70">
+          <div class="girwa-print-area bg-white p-3 rounded-lg shadow-xs border border-neutral-300 space-y-2.5 text-xs">
             <!-- Shop & Parcha Meta -->
-            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 border-b border-neutral-300 pb-3">
-              <div class="min-w-0">
-                <h1 class="text-base sm:text-xl font-extrabold text-neutral-950 flex items-center">
+            <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_280px] items-center gap-2 border-b border-neutral-300 pb-2">
+              <div class="min-w-0 py-1">
+                <h1 class="text-base sm:text-lg font-extrabold text-neutral-950 flex items-center">
                   <span class="material-icons text-amber-600 mr-1.5 shrink-0" [style.fontSize.px]="20">diamond</span>
                   <span class="truncate">{{ settings.shopName }}</span>
                 </h1>
-                <p class="text-[11px] text-neutral-600 mt-0.5">{{ settings.address }}</p>
-                <p class="text-[11px] text-neutral-600 mt-0.5">
+                <p class="text-[10px] leading-tight text-neutral-600 mt-0.5">{{ settings.address }}</p>
+                <p class="text-[10px] leading-tight text-neutral-600 mt-0.5">
                   Ph: {{ settings.phone }} | GSTIN: {{ settings.gstin }}
                 </p>
               </div>
-              <div class="text-left sm:text-right bg-amber-50 sm:bg-transparent p-2 sm:p-0 rounded border border-amber-200 sm:border-0 shrink-0">
-                <div class="text-xs sm:text-base font-extrabold text-amber-800 tracking-wide uppercase">
+              <div class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-1 items-center sm:text-right border-l-2 sm:border-l-0 sm:border-t-2 border-amber-500 bg-amber-50 px-3 py-2 shrink-0">
+                <div class="text-[11px] sm:text-sm font-extrabold text-amber-800 tracking-wide uppercase">
                   GIRWA PLEDGE SLIP (गिरवी पर्चा)
                 </div>
-                <div class="text-[11px] font-mono font-bold text-neutral-900 mt-0.5">#{{ record().girwaNo }}</div>
-                <div class="text-[10px] text-neutral-500">Date: {{ record().startDate }}</div>
-                @if (record().storageLockerNo) {
-                  <div class="text-[10px] font-semibold text-amber-700">Locker: {{ record().storageLockerNo }}</div>
-                }
+                <div class="text-right sm:text-right pl-2 sm:pl-0">
+                  <div class="text-[11px] font-mono font-bold text-neutral-900">#{{ record().girwaNo }}</div>
+                  <div class="text-[10px] text-neutral-500 leading-tight">Date: {{ record().startDate }}</div>
+                  @if (record().storageLockerNo) {
+                    <div class="text-[10px] font-semibold text-amber-700 leading-tight">Locker: {{ record().storageLockerNo }}</div>
+                  }
+                </div>
               </div>
             </div>
 
@@ -90,7 +92,7 @@ import { GirwaRecord } from '../models/jewellery.model';
               <table class="w-full text-left text-[11px] sm:text-xs min-w-[320px] border border-neutral-200">
                 <thead class="bg-neutral-100 text-neutral-600 uppercase text-[10px]">
                   <tr>
-                    <th class="py-2 px-2.5 font-bold border-b border-neutral-200">Pledged Ornament (आभूषण विवरण)</th>
+                    <th class="py-2 px-2.5 font-bold border-b border-neutral-200">Jewelry Detail(आभूषण विवरण)</th>
                     <th class="py-2 px-2 font-bold text-center border-b border-neutral-200">Metal &amp; Purity</th>
                     <th class="py-2 px-2 font-bold text-center border-b border-neutral-200">Gross Wt</th>
                     <th class="py-2 px-2 font-bold text-center border-b border-neutral-200">Net Wt</th>
@@ -115,7 +117,7 @@ import { GirwaRecord } from '../models/jewellery.model';
                 </tbody>
                 <tfoot class="bg-neutral-50 font-bold border-t border-neutral-200">
                   <tr>
-                    <td colspan="2" class="py-2 px-2.5 text-neutral-700">Total Collateral Weights</td>
+                    <td colspan="2" class="py-2 px-2.5 text-neutral-700">Total Weights</td>
                     <td class="py-2 px-2 text-center font-mono">{{ record().totalGrossWeight }}g</td>
                     <td class="py-2 px-2 text-center font-mono text-neutral-950">{{ record().totalNetWeight }}g</td>
                     <td class="py-2 px-2.5 text-right tabular-nums text-neutral-900">₹{{ record().totalValuation | number:'1.0-0' }}</td>
@@ -174,10 +176,8 @@ import { GirwaRecord } from '../models/jewellery.model';
             <!-- Terms & Conditions (नियम व शर्तें) -->
             <div class="border-t border-neutral-300 pt-3 text-[10px] text-neutral-500 space-y-1">
               <div class="font-bold text-neutral-700 uppercase">Girwa Terms &amp; Conditions (गिरवी नियम):</div>
-              <p>1. Pledged ornaments are safely insured and stored in the shop's certified high-security vault locker.</p>
-              <p>2. Interest is charged on a monthly basis. Customer must clear interest periodically.</p>
-              <p>3. If principal and interest remain unpaid beyond the mutually agreed period after repeated notices, the shop reserves the right to recover dues per standard pawn regulations.</p>
-              <p>4. This slip must be produced in original along with valid government ID at the time of redemption/release.</p>
+              <p> <b>1. हर 6 महीने में ब्याज जमा करना अनिवार्य होगा।</b></p>
+              <p><b>2. प्रत्येक 1 वर्ष में मूलधन (रकम) का नवीनीकरण करवाना अनिवार्य होगा।</b></p>
             </div>
 
             <!-- Signatures -->
