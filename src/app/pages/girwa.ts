@@ -220,236 +220,282 @@ interface GirwaCustomerGroup {
         </div>
       } @else {
         <section class="hidden overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs lg:block">
-          <div class="overflow-x-auto">
-            <table aria-label="Girwa customers and pledge entries" class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-neutral-50 border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                  <th scope="col" class="w-9 pl-3 pr-1 py-2">
-                    <input
-                      type="checkbox"
-                      [checked]="allVisibleCustomerGroupsSelected()"
-                      [indeterminate]="someVisibleCustomerGroupsSelected()"
-                      (change)="toggleAllVisibleCustomerGroups($event)"
-                      class="h-4 w-4 accent-amber-500"
-                      aria-label="Select all visible Girwa customers" />
-                  </th>
-                  <th scope="col" class="pl-3 pr-2 py-2"><button type="button" (click)="toggleSort('entry')" class="cursor-pointer">Girwa ID {{ sortIndicator('entry') }}</button></th>
-                  <th scope="col" class="pl-3 pr-2 py-2"><button type="button" (click)="toggleSort('customer')" class="cursor-pointer">Customer Name {{ sortIndicator('customer') }}</button></th>
-                  <th scope="col" class="px-2 py-2">Mobile Number</th>
-                  <th scope="col" class="px-2 py-2">Date</th>
-                  <th scope="col" class="px-2 py-2 text-right">Gross Wgt</th>
-                  <th scope="col" class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('collateral')" class="cursor-pointer">Net Wgt {{ sortIndicator('collateral') }}</button></th>
-                  <th scope="col" class="px-2 py-2 text-right">Principal</th>
-                  <th scope="col" class="px-2 py-2 text-right">Remaining Amount</th>
-                  <th scope="col" class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('interest')" class="cursor-pointer">Paid Interest {{ sortIndicator('interest') }}</button></th>
-                  <th scope="col" class="sticky right-0 z-10 min-w-40 bg-neutral-50 px-2 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-neutral-100 text-xs">
-                @for (group of visibleCustomerGroups(); track group.key) {
-                  @let expanded = expandedCustomerGroups().has(group.key);
-                  <tr class="hover:bg-amber-50/40 transition-colors">
-                    <td class="pl-3 pr-1 py-1.5">
-                      <input
-                        type="checkbox"
-                        [checked]="selectedCustomerGroupKeys().has(group.key)"
-                        (change)="onCustomerGroupSelectionChange(group.key, $event)"
-                        class="h-4 w-4 accent-amber-500"
-                        [attr.aria-label]="'Select Girwa customer ' + group.customerName" />
-                    </td>
-                    <td class="pl-3 pr-2 py-1.5 whitespace-nowrap">
-                      <div class="font-mono font-bold text-rose-800">{{ group.records[0].girwaNo }}</div>
-                    </td>
-                    <td class="pl-3 pr-2 py-1.5">
-                      <div class="font-semibold text-neutral-900">{{ group.customerName }}</div>
-                    </td>
-                    <td class="px-2 py-1.5 whitespace-nowrap text-neutral-600">
-                      <div class="mt-0.5 text-[10px] text-neutral-500">{{ group.customerPhone }}</div>
-                    </td>
-                    <td class="px-2 py-1.5 whitespace-nowrap text-neutral-600">
-                      {{ group.records[0].startDate }}
-                    </td>
-                    <td class="px-2 py-1.5 text-right whitespace-nowrap font-semibold tabular-nums text-neutral-800">
-                      {{ group.totalGrossWeight | number:'1.2-3' }}g
-                    </td>
-                    <td class="px-2 py-1.5 text-right whitespace-nowrap font-semibold tabular-nums text-neutral-800">
-                      {{ group.totalNetWeight | number:'1.2-3' }}g
-                    </td>
-                    <td class="px-2 py-1.5 text-right whitespace-nowrap font-semibold tabular-nums text-neutral-800">
-                      ₹{{ group.totalPrincipal | number:'1.0-0' }}
-                    </td>
-                    <td class="px-2 py-1.5 text-right whitespace-nowrap font-semibold tabular-nums text-amber-900">
-                      ₹{{ group.totalOutstanding | number:'1.0-0' }}
-                    </td>
-                    <td class="px-2 py-1.5 text-right whitespace-nowrap font-semibold tabular-nums text-emerald-800">
-                      ₹{{ group.totalInterestPaid | number:'1.0-0' }}
-                    </td>
-                    <td class="sticky right-0 z-10 border-l border-neutral-100 bg-white px-2 py-2 align-middle group-hover:bg-amber-50">
-                      <div class="flex items-center justify-end gap-1">
-                        <button type="button" (click)="addGirwaForCustomer(group)"
-                          class="inline-flex h-7 items-center gap-1 rounded-lg bg-amber-500 px-2 text-[10px] font-bold text-neutral-950 transition hover:bg-amber-400 cursor-pointer"
-                          title="Add another pledge for this customer">
-                          <span class="material-icons text-sm">add</span>
-                          Add pledge
-                        </button>
-                        <button type="button" (click)="toggleCustomerGroup(group.key)"
-                          class="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 text-white transition hover:bg-neutral-800 cursor-pointer"
-                          [attr.aria-expanded]="expanded"
-                          [attr.aria-label]="expanded ? 'Hide customer pledges' : 'Show customer pledges'">
-                          <span class="material-icons text-sm">{{ expanded ? 'expand_less' : 'expand_more' }}</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                  @if (expanded) {
-                    <tr class="bg-neutral-50">
-                      <td colspan="11" class="border-b border-neutral-200 px-4 py-4">
-                        <div class="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-                          <table class="w-full min-w-[860px] text-left text-[11px]">
-                            <thead class="border-b border-neutral-200 bg-neutral-50 text-[9px] font-bold uppercase tracking-wider text-neutral-500">
-                              <tr>
-                                <th class="px-3 py-2">Pledge / Date</th>
-                                <th class="px-3 py-2">Collateral</th>
-                                <th class="px-3 py-2 text-right">Principal</th>
-                                <th class="px-3 py-2">Rate / Paid</th>
-                                <th class="px-3 py-2 text-right">Settlement</th>
-                                <th class="px-3 py-2">Status</th>
-                                <th class="px-3 py-2 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody class="divide-y divide-neutral-100">
-                              @for (record of group.records; track record.id) {
-                                @let fin = service.calculateGirwaFinancials(record);
-                                <tr class="hover:bg-amber-50/40">
-                                  <td class="px-3 py-2.5">
-                                    <div class="font-mono font-bold text-rose-800">{{ record.girwaNo }}</div>
-                                    <div class="mt-0.5 text-[10px] text-neutral-500">{{ record.startDate }}</div>
-                                  </td>
-                                  <td class="px-3 py-2.5">
-                                    <div class="font-semibold text-neutral-800">{{ record.items.length }} item(s)</div>
-                                    <div class="mt-0.5 text-[10px] text-neutral-500">{{ record.totalNetWeight | number:'1.2-3' }}g net · ₹{{ record.totalValuation | number:'1.0-0' }}</div>
-                                  </td>
-                                  <td class="px-3 py-2.5 text-right font-bold tabular-nums">₹{{ record.loanAmount | number:'1.0-0' }}</td>
-                                  <td class="px-3 py-2.5">
-                                    <div>{{ record.interestRateMonthly }}% / mo</div>
-                                    <div class="mt-0.5 text-[10px] text-neutral-500">Paid ₹{{ fin.totalInterestPaid | number:'1.0-0' }}</div>
-                                  </td>
-                                  <td class="px-3 py-2.5 text-right font-bold tabular-nums">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</td>
-                                  <td class="px-3 py-2.5">
-                                    <span [class]="record.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : record.status === 'Released' ? 'bg-blue-50 text-blue-800' : 'bg-rose-50 text-rose-800'"
-                                      class="rounded-full px-2 py-1 text-[9px] font-bold">{{ record.status }}</span>
-                                  </td>
-                                  <td class="px-3 py-2.5">
-                                    <div class="flex justify-end gap-1">
-                                      <button type="button" (click)="openReceipt(record)" class="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 cursor-pointer" title="Receipt"><span class="material-icons text-sm">description</span></button>
-                                      <button type="button" (click)="openInterestModal(record)" class="flex h-7 w-7 items-center justify-center rounded-lg text-amber-800 hover:bg-amber-100 cursor-pointer" title="Payment or release"><span class="material-icons text-sm">payments</span></button>
-                                      <button type="button" (click)="selectedRecordForDetails.set(record)" class="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 cursor-pointer" title="Details"><span class="material-icons text-sm">info</span></button>
-                                      <button type="button" (click)="openEditModal(record)" class="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-amber-50 hover:text-amber-800 cursor-pointer" title="Edit"><span class="material-icons text-sm">edit</span></button>
-                                      <button type="button" (click)="deleteRecord(record)" class="flex h-7 w-7 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-50 cursor-pointer" title="Delete"><span class="material-icons text-sm">delete</span></button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
-                        </div>
-                      </td>
+          <div class="grid grid-cols-[minmax(0,1.15fr)_minmax(320px,0.95fr)] gap-3 p-3">
+            <div class="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+              <div class="overflow-x-auto">
+                <table aria-label="Girwa customer list" class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-neutral-200 bg-neutral-50 text-[9px] font-bold uppercase tracking-wider text-neutral-500">
+                      <th scope="col" class="w-8 px-2 py-2">
+                        <input
+                          type="checkbox"
+                          [checked]="allVisibleCustomerGroupsSelected()"
+                          [indeterminate]="someVisibleCustomerGroupsSelected()"
+                          (change)="toggleAllVisibleCustomerGroups($event)"
+                          class="h-3.5 w-3.5 accent-amber-500"
+                          aria-label="Select all visible Girwa customers" />
+                      </th>
+                      <th scope="col" class="px-2 py-2"><button type="button" (click)="toggleSort('entry')" class="cursor-pointer">Girwa ID {{ sortIndicator('entry') }}</button></th>
+                      <th scope="col" class="px-2 py-2"><button type="button" (click)="toggleSort('customer')" class="cursor-pointer">Customer {{ sortIndicator('customer') }}</button></th>
+                      <th scope="col" class="px-2 py-2">Date</th>
+                      <th scope="col" class="px-2 py-2 text-right"><button type="button" (click)="toggleSort('collateral')" class="cursor-pointer">Net Wt {{ sortIndicator('collateral') }}</button></th>
+                      <th scope="col" class="px-2 py-2 text-right">Principal</th>
+                      <th scope="col" class="px-2 py-2 text-right">Remaining</th>
                     </tr>
-                  }
-                }
-              </tbody>
-            </table>
-          </div>
-          <div class="flex items-center justify-center gap-1.5 border-t border-neutral-100 bg-neutral-50 px-3 py-2 text-[10px] text-neutral-500 sm:hidden">
-            <span class="material-icons text-xs">swipe</span>
-            Scroll horizontally for more actions
-          </div>
-        </section>
-        <div class="space-y-3 lg:hidden">
-          @for (group of visibleCustomerGroups(); track group.key) {
-            @let expanded = expandedCustomerGroups().has(group.key);
-            <article class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs">
-              <div class="p-3.5">
-                <div class="flex items-start gap-2.5">
-                  <input
-                    type="checkbox"
-                    [checked]="selectedCustomerGroupKeys().has(group.key)"
-                    (change)="onCustomerGroupSelectionChange(group.key, $event)"
-                    class="mt-3 h-4 w-4 shrink-0 accent-amber-500"
-                    [attr.aria-label]="'Select Girwa customer ' + group.customerName" />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="truncate text-sm font-bold text-neutral-900">{{ group.customerName }}</div>
-                        <div class="mt-0.5 truncate text-xs text-neutral-600">{{ group.customerPhone }} · {{ group.totalGrossWeight | number:'1.2-3' }}g Gross</div>
-                      </div>
-                      <div class="shrink-0 text-right">
-                        <div class="text-base font-extrabold tabular-nums text-neutral-900">₹{{ group.totalOutstanding | number:'1.0-0' }}</div>
-                        @if (group.activeCount > 0) {
-                          <div class="text-[11px] font-semibold text-emerald-700">{{ group.activeCount }} Active</div>
-                        } @else if (group.defaultedCount > 0) {
-                          <div class="text-[11px] font-semibold text-rose-700">{{ group.defaultedCount }} Defaulted</div>
-                        } @else {
-                          <div class="text-[11px] font-semibold text-blue-700">Released</div>
-                        }
-                      </div>
-                    </div>
-                    <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2">
-                      <div class="min-w-0 text-[11px] text-neutral-600">
-                        Net {{ group.totalNetWeight | number:'1.2-3' }}g · Principal <span class="font-bold text-neutral-900">₹{{ group.totalPrincipal | number:'1.0-0' }}</span>
-                      </div>
-                      <button type="button" (click)="addGirwaForCustomer(group)"
-                        class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-blue-800 px-2.5 text-[10px] font-bold text-white transition hover:bg-blue-900 cursor-pointer">
-                        <span class="material-icons text-sm">add</span>
-                        Pledge
-                      </button>
-                    </div>
+                  </thead>
+                  <tbody class="divide-y divide-neutral-100 text-[10px]">
+                    @for (group of visibleCustomerGroups(); track group.key) {
+                      <tr
+                        (click)="selectCustomerGroupForDetails(group.key)"
+                        [class.bg-rose-50]="selectedCustomerGroupForDetails()?.key === group.key"
+                        class="cursor-pointer transition-colors hover:bg-rose-50/70">
+                        <td class="px-2 py-2.5" (click)="$event.stopPropagation()">
+                          <input
+                            type="checkbox"
+                            [checked]="selectedCustomerGroupKeys().has(group.key)"
+                            (change)="onCustomerGroupSelectionChange(group.key, $event)"
+                            class="h-3.5 w-3.5 accent-amber-500"
+                            [attr.aria-label]="'Select Girwa customer ' + group.customerName" />
+                        </td>
+                        <td class="whitespace-nowrap px-2 py-2.5">
+                          <button type="button" (click)="selectCustomerGroupForDetails(group.key)"
+                            class="font-mono font-bold text-rose-800 hover:underline">
+                            {{ group.records[0].girwaNo }}
+                          </button>
+                        </td>
+                        <td class="min-w-32 px-2 py-2.5">
+                          <div class="truncate font-semibold text-neutral-900">{{ group.customerName }}</div>
+                          <div class="mt-0.5 truncate text-[9px] text-neutral-500">{{ group.customerPhone }}</div>
+                        </td>
+                        <td class="whitespace-nowrap px-2 py-2.5 text-[9px] text-neutral-600">
+                          {{ group.records[0].startDate }}
+                        </td>
+                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-semibold tabular-nums text-neutral-700">
+                          {{ group.totalNetWeight | number:'1.2-3' }}g
+                        </td>
+                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-semibold tabular-nums text-neutral-800">
+                          ₹{{ group.totalPrincipal | number:'1.0-0' }}
+                        </td>
+                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold tabular-nums text-rose-800">
+                          ₹{{ group.totalOutstanding | number:'1.0-0' }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <aside class="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+              @if (selectedCustomerGroupForDetails(); as group) {
+                <div class="flex items-start justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-3">
+                  <div class="min-w-0">
+                    <div class="font-mono text-[10px] font-bold text-rose-800">{{ group.records[0].girwaNo }}</div>
+                    <h4 class="truncate text-sm font-extrabold text-neutral-900">{{ group.customerName }}</h4>
+                    <div class="mt-0.5 text-[10px] text-neutral-500">{{ group.customerPhone }}</div>
                   </div>
+                  <button type="button" (click)="addGirwaForCustomer(group)"
+                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-rose-800 px-2.5 text-[10px] font-bold text-white transition hover:bg-rose-900 cursor-pointer">
+                    <span class="material-icons text-sm">add</span>
+                    Add Pledge
+                  </button>
                 </div>
-              </div>
-
-              <div class="border-t border-neutral-100 px-3.5 pb-3.5">
-                <button type="button" (click)="toggleCustomerGroup(group.key)"
-                  class="flex w-full items-center justify-between rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] font-semibold text-blue-900 hover:bg-blue-50 cursor-pointer"
-                  [attr.aria-expanded]="expanded">
-                  <span>{{ expanded ? 'Hide' : 'View' }} all {{ group.records.length }} pledges</span>
-                  <span class="material-icons text-sm">{{ expanded ? 'expand_less' : 'expand_more' }}</span>
-                </button>
-              </div>
-
-              @if (expanded) {
-                <div class="space-y-2 border-t border-neutral-100 bg-white px-3.5 pb-3.5">
+                <div class="max-h-[540px] space-y-2 overflow-y-auto bg-rose-50/30 p-3">
                   @for (record of group.records; track record.id) {
                     @let fin = service.calculateGirwaFinancials(record);
-                    <section class="rounded-xl border border-blue-100 bg-white p-3">
+                    <section class="rounded-lg border border-rose-100 bg-white p-3 shadow-sm">
                       <div class="flex items-start justify-between gap-2">
-                        <div>
-                          <div class="font-mono text-xs font-bold text-blue-800">{{ record.girwaNo }}</div>
-                          <div class="mt-0.5 text-[10px] text-neutral-500">{{ record.startDate }} · {{ record.interestRateMonthly }}% / mo</div>
+                        <div class="min-w-0">
+                          <div class="font-mono text-[10px] font-bold text-rose-800">{{ record.girwaNo }}</div>
+                          <div class="mt-0.5 text-[10px] font-semibold text-neutral-800">{{ record.items.length }} Collateral Item(s)</div>
+                          <div class="mt-0.5 text-[9px] text-neutral-500">{{ record.totalGrossWeight | number:'1.2-3' }}g gross · {{ record.totalNetWeight | number:'1.2-3' }}g net · Est. Value ₹{{ record.totalValuation | number:'1.0-0' }}</div>
                         </div>
-                        <span [class]="record.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : record.status === 'Released' ? 'bg-blue-50 text-blue-800' : 'bg-rose-50 text-rose-800'"
-                          class="rounded-full px-2 py-1 text-[9px] font-bold">{{ record.status }}</span>
+                        <span [class]="record.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : record.status === 'Released' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800'"
+                          class="shrink-0 rounded-full px-2 py-1 text-[9px] font-bold">{{ record.status }}</span>
                       </div>
-                      <div class="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-neutral-50 p-2.5 text-[10px]">
-                        <div><div class="text-neutral-500">Principal</div><div class="mt-0.5 font-bold text-neutral-900">₹{{ record.loanAmount | number:'1.0-0' }}</div></div>
-                        <div><div class="text-neutral-500">Paid</div><div class="mt-0.5 font-bold text-emerald-700">₹{{ fin.totalInterestPaid | number:'1.0-0' }}</div></div>
-                        <div><div class="text-neutral-500">Settlement</div><div class="mt-0.5 font-bold text-neutral-900">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</div></div>
+                      <div class="mt-2 grid grid-cols-3 gap-2 rounded-md bg-neutral-100 p-2 text-[9px]">
+                        <div>
+                          <div class="text-neutral-500">Principal</div>
+                          <div class="mt-0.5 font-bold tabular-nums text-neutral-900">₹{{ record.loanAmount | number:'1.0-0' }}</div>
+                        </div>
+                        <div>
+                          <div class="text-neutral-500">Rate / Paid</div>
+                          <div class="mt-0.5 font-bold tabular-nums text-neutral-900">{{ record.interestRateMonthly }}% / ₹{{ fin.totalInterestPaid | number:'1.0-0' }}</div>
+                        </div>
+                        <div>
+                          <div class="text-neutral-500">Settlement</div>
+                          <div class="mt-0.5 font-bold tabular-nums text-rose-800">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</div>
+                        </div>
                       </div>
-                      <div class="mt-3 flex items-center gap-1.5 border-t border-neutral-100 pt-2">
-                        <button type="button" (click)="openInterestModal(record)" class="flex h-8 flex-1 items-center justify-center gap-1 rounded-md bg-emerald-50 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer" title="Record payment">
-                          <span class="material-icons text-sm">payments</span>
-                          Record Pay
+                      <div class="mt-2 flex items-center gap-1 border-t border-neutral-100 pt-2">
+                        <button type="button" (click)="openInterestModal(record)"
+                          class="flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-rose-900 px-2 text-[9px] font-bold text-white hover:bg-rose-950 cursor-pointer">
+                          <span class="material-icons text-xs">payments</span>
+                          Record Payment
                         </button>
-                        <button type="button" (click)="openReceipt(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Receipt"><span class="material-icons text-sm">receipt_long</span></button>
-                        <button type="button" (click)="selectedRecordForDetails.set(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Details"><span class="material-icons text-sm">info</span></button>
-                        <button type="button" (click)="openEditModal(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Edit"><span class="material-icons text-sm">edit</span></button>
-                        <button type="button" (click)="deleteRecord(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer" title="Delete"><span class="material-icons text-sm">delete</span></button>
+                        <button type="button" (click)="openReceipt(record)" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Receipt"><span class="material-icons text-sm">receipt_long</span></button>
+                        <button type="button" (click)="selectedRecordForDetails.set(record)" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Details"><span class="material-icons text-sm">info</span></button>
+                        <button type="button" (click)="openEditModal(record)" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Edit"><span class="material-icons text-sm">edit</span></button>
+                        <button type="button" (click)="deleteRecord(record)" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer" title="Delete"><span class="material-icons text-sm">delete</span></button>
                       </div>
                     </section>
                   }
                 </div>
+              } @else {
+                <div class="flex h-full min-h-48 items-center justify-center p-6 text-center text-xs text-neutral-500">
+                  Select a customer to view pledge details.
+                </div>
               }
-            </article>
+            </aside>
+          </div>
+        </section>
+        <div class="space-y-3 lg:hidden">
+          <section class="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+            <div class="flex items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-2.5">
+              <div>
+                <h3 class="text-sm font-extrabold text-neutral-900">Girwa Customers</h3>
+                <p class="text-xs text-neutral-500">{{ customerGroups().length }} customers · {{ filteredRecords().length }} pledges</p>
+              </div>
+              <label class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-neutral-600">
+                <input
+                  type="checkbox"
+                  [checked]="allVisibleCustomerGroupsSelected()"
+                  [indeterminate]="someVisibleCustomerGroupsSelected()"
+                  (change)="toggleAllVisibleCustomerGroups($event)"
+                  class="h-4 w-4 accent-amber-500"
+                  aria-label="Select all visible Girwa customers" />
+                Select all
+              </label>
+            </div>
+            <div class="divide-y divide-neutral-100">
+              @for (group of visibleCustomerGroups(); track group.key) {
+                <div [class.bg-rose-50]="selectedCustomerGroupForDetails()?.key === group.key">
+                  <div class="flex items-start gap-2 px-3 py-3">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedCustomerGroupKeys().has(group.key)"
+                      (change)="onCustomerGroupSelectionChange(group.key, $event)"
+                      class="mt-2 h-4 w-4 shrink-0 accent-amber-500"
+                      [attr.aria-label]="'Select Girwa customer ' + group.customerName" />
+                    <button type="button" (click)="openMobileCustomerGroupDetails(group.key)"
+                      class="min-w-0 flex-1 text-left">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="font-mono text-xs font-bold text-rose-800">{{ group.records[0].girwaNo }}</div>
+                          <div class="mt-0.5 truncate text-sm font-bold text-neutral-900">{{ group.customerName }}</div>
+                          <div class="mt-0.5 truncate text-xs text-neutral-500">{{ group.customerPhone }}</div>
+                          <div class="mt-1 text-xs text-neutral-500">Date: {{ group.records[0].startDate }}</div>
+                        </div>
+                        <div class="shrink-0 text-right">
+                          <div class="text-sm font-extrabold tabular-nums text-rose-800">₹{{ group.totalOutstanding | number:'1.0-0' }}</div>
+                          <div class="mt-0.5 text-[11px] font-semibold text-neutral-500">Remaining</div>
+                        </div>
+                      </div>
+                      <div class="mt-2 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2 text-xs">
+                        <span class="text-neutral-600">Net {{ group.totalNetWeight | number:'1.2-3' }}g</span>
+                        <span class="font-semibold tabular-nums text-neutral-800">Principal ₹{{ group.totalPrincipal | number:'1.0-0' }}</span>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+
+          @if (isMobileCustomerDetailsOpen()) {
+            @if (selectedCustomerGroupForDetails(); as group) {
+              <div class="fixed inset-0 z-[40] flex items-center justify-center p-4 lg:hidden">
+                <button type="button" (click)="closeMobileCustomerDetails()"
+                  class="absolute inset-0 bg-black/55"
+                  aria-label="Close Girwa customer details"></button>
+                <section role="dialog" aria-modal="true" aria-labelledby="mobile-girwa-details-title"
+                  class="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                  <div class="shrink-0 border-b border-neutral-200 bg-neutral-50 px-3 pb-3 pt-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-mono text-xs font-bold text-rose-800">{{ group.records[0].girwaNo }}</div>
+                        <h4 id="mobile-girwa-details-title" class="truncate text-base font-extrabold text-neutral-900">{{ group.customerName }}</h4>
+                        <div class="mt-0.5 text-xs text-neutral-500">{{ group.customerPhone }}</div>
+                      </div>
+                      <div class="flex shrink-0 items-center gap-1.5">
+                        <button type="button" (click)="addGirwaForCustomer(group)"
+                          class="inline-flex h-9 items-center gap-1 rounded-md bg-rose-800 px-2.5 text-xs font-bold text-white hover:bg-rose-900 cursor-pointer">
+                          <span class="material-icons text-base">add</span>
+                          Add Pledge
+                        </button>
+                        <button type="button" (click)="closeMobileCustomerDetails()"
+                          class="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                          aria-label="Close details">
+                          <span class="material-icons text-lg">close</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="min-h-0 flex-1 space-y-2 overflow-y-auto bg-rose-50/30 p-3">
+                    @for (record of group.records; track record.id) {
+                      @let fin = service.calculateGirwaFinancials(record);
+                      <section class="rounded-lg border border-rose-100 bg-white p-3 shadow-sm">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="font-mono text-xs font-bold text-rose-800">{{ record.girwaNo }}</div>
+                            <div class="mt-0.5 text-sm font-semibold text-neutral-800">{{ record.items.length }} Collateral Item(s)</div>
+                            <div class="mt-1 text-xs text-neutral-600">Est. Value ₹{{ record.totalValuation | number:'1.0-0' }}</div>
+                          </div>
+                          <span [class]="record.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : record.status === 'Released' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800'"
+                            class="shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-bold">{{ record.status }}</span>
+                        </div>
+                        <div class="mt-2 rounded-md bg-neutral-100 px-2">
+                          <div class="grid grid-cols-3 gap-x-1 border-b border-neutral-300 py-2">
+                            <div class="whitespace-nowrap text-xs text-neutral-700">
+                              <div>Gross Wt</div>
+                              <div class="mt-1 text-sm font-bold tabular-nums text-neutral-900">{{ record.totalGrossWeight | number:'1.2-3' }}g</div>
+                            </div>
+                            <div class="whitespace-nowrap text-xs text-neutral-700">
+                              <div>Net Wt</div>
+                              <div class="mt-1 text-sm font-bold tabular-nums text-neutral-900">{{ record.totalNetWeight | number:'1.2-3' }}g</div>
+                            </div>
+                            <div class="whitespace-nowrap text-xs text-neutral-700">
+                              <div>Date</div>
+                              <div class="mt-1 text-sm font-bold text-neutral-900">{{ record.startDate }}</div>
+                            </div>
+                          </div>
+                          <div class="grid grid-cols-3 gap-x-1 border-b border-neutral-300 py-2">
+                            <div class="whitespace-nowrap text-xs text-neutral-700">
+                              <div>Rate</div>
+                              <div class="mt-1 text-sm font-bold text-neutral-900">{{ record.interestRateMonthly }}%</div>
+                            </div>
+                            <div class="whitespace-nowrap text-xs text-neutral-700">
+                              <div>Principal</div>
+                              <div class="mt-1 text-sm font-bold tabular-nums text-neutral-900">₹{{ record.loanAmount | number:'1.0-0' }}</div>
+                            </div>
+                            <div class="whitespace-nowrap text-xs text-neutral-700">
+                              <div>Paid</div>
+                              <div class="mt-1 text-sm font-bold tabular-nums text-neutral-900">₹{{ fin.totalInterestPaid | number:'1.0-0' }}</div>
+                            </div>
+                          </div>
+                          <div class="grid grid-cols-3 gap-x-1 border-b border-neutral-300 py-2">
+                            <div class="whitespace-nowrap text-xs text-neutral-700">Settle <span class="font-bold tabular-nums text-rose-800">₹{{ (record.status === 'Released' ? record.loanAmount : fin.totalPayableToRelease) | number:'1.0-0' }}</span></div>
+                            <div></div>
+                            <div></div>
+                          </div>
+                        </div>
+                        <div class="mt-2 flex items-center gap-1 border-t border-neutral-100 pt-2">
+                          <button type="button" (click)="openInterestModal(record)"
+                            class="flex h-10 flex-1 items-center justify-center gap-1 rounded-md bg-rose-900 px-2 text-xs font-bold text-white hover:bg-rose-950 cursor-pointer">
+                            <span class="material-icons text-base">payments</span>
+                            Record Payment
+                          </button>
+                          <button type="button" (click)="openReceipt(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Receipt"><span class="material-icons text-sm">receipt_long</span></button>
+                          <button type="button" (click)="selectedRecordForDetails.set(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Details"><span class="material-icons text-sm">info</span></button>
+                          <button type="button" (click)="openEditModal(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Edit"><span class="material-icons text-sm">edit</span></button>
+                          <button type="button" (click)="deleteRecord(record)" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer" title="Delete"><span class="material-icons text-sm">delete</span></button>
+                        </div>
+                      </section>
+                    }
+                  </div>
+                </section>
+              </div>
+            }
           }
         </div>
         <app-table-pagination
@@ -735,9 +781,9 @@ export class Girwa {
   );
 
   readonly isCreateOrEditOpen = signal<boolean>(false);
+  readonly isMobileCustomerDetailsOpen = signal<boolean>(false);
   readonly selectedRecordForEdit = signal<GirwaRecord | null>(null);
   readonly selectedRecordForDetails = signal<GirwaRecord | null>(null);
-  readonly expandedCustomerGroups = signal<Set<string>>(new Set());
   readonly customerPreset = signal<GirwaCustomerPreset | null>(null);
 
   readonly isReceiptOpen = signal<boolean>(false);
@@ -874,6 +920,11 @@ export class Girwa {
   readonly visibleCustomerGroups = computed(() =>
     paginateItems(this.customerGroups(), this.currentPage(), this.pageSize())
   );
+  readonly selectedCustomerGroupDetailKey = signal<string | null>(null);
+  readonly selectedCustomerGroupForDetails = computed(() => {
+    const groups = this.visibleCustomerGroups();
+    return groups.find(group => group.key === this.selectedCustomerGroupDetailKey()) ?? groups[0] ?? null;
+  });
   readonly allVisibleCustomerGroupsSelected = computed(() => {
     const groups = this.visibleCustomerGroups();
     const selectedKeys = this.selectedCustomerGroupKeys();
@@ -939,24 +990,17 @@ export class Girwa {
     this.currentPage.set(1);
   }
 
-  toggleCustomerGroup(groupKey: string): void {
-    this.expandedCustomerGroups.update(expandedKeys => {
-      const next = new Set(expandedKeys);
-      if (next.has(groupKey)) next.delete(groupKey);
-      else next.add(groupKey);
-      return next;
-    });
+  selectCustomerGroupForDetails(groupKey: string): void {
+    this.selectedCustomerGroupDetailKey.set(groupKey);
   }
 
-  customerInitials(customerName: string): string {
-    return customerName
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(part => part.charAt(0))
-      .join('')
-      .toUpperCase();
+  openMobileCustomerGroupDetails(groupKey: string): void {
+    this.selectCustomerGroupForDetails(groupKey);
+    this.isMobileCustomerDetailsOpen.set(true);
+  }
+
+  closeMobileCustomerDetails(): void {
+    this.isMobileCustomerDetailsOpen.set(false);
   }
 
   private customerGroupKey(record: GirwaRecord): string {
@@ -1002,6 +1046,7 @@ export class Girwa {
   }
 
   addGirwaForCustomer(group: GirwaCustomerGroup): void {
+    this.closeMobileCustomerDetails();
     const latestRecord = group.records[0];
     this.selectedRecordForEdit.set(null);
     this.customerPreset.set({
@@ -1027,7 +1072,8 @@ export class Girwa {
 
   onRecordSaved(record: GirwaRecord) {
     this.closeModal();
-    this.expandedCustomerGroups.update(keys => new Set([...keys, this.customerGroupKey(record)]));
+    this.currentPage.set(1);
+    this.selectedCustomerGroupDetailKey.set(this.customerGroupKey(record));
     // Open receipt parcha automatically on creation
     this.selectedRecordForReceipt.set(record);
     this.isReceiptOpen.set(true);
@@ -1070,9 +1116,9 @@ export class Girwa {
 
     this.service.deleteGirwas(selectedRecords.map(record => record.id));
     this.selectedCustomerGroupKeys.set(new Set());
-    this.expandedCustomerGroups.update(expandedKeys =>
-      new Set([...expandedKeys].filter(key => !selectedKeys.has(key)))
-    );
+    if (selectedKeys.has(this.selectedCustomerGroupDetailKey() ?? '')) {
+      this.selectedCustomerGroupDetailKey.set(null);
+    }
     this.isBulkDeleteConfirmOpen.set(false);
   }
 }

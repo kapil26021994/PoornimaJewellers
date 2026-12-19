@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { CommonModule } from '@angular/common';
 import { JewelleryService } from '../services/jewellery.service';
 import { GirwaRecord } from '../models/jewellery.model';
+import { printDocument } from '../utils/print-document';
 
 @Component({
   selector: 'app-girwa-receipt-modal',
@@ -210,6 +211,14 @@ export class GirwaReceiptModal {
   }
 
   printReceipt() {
-    window.print();
+    const receipt = document.querySelector<HTMLElement>('#girwa-receipt-modal-root .girwa-print-area');
+    if (!receipt) {
+      this.service.showToast('Unable to prepare this receipt for printing. Please try again.', 'error');
+      return;
+    }
+
+    void printDocument([receipt], `Girwa Parcha ${this.record().girwaNo}`).catch(error => {
+      this.service.showToast(error instanceof Error ? error.message : 'Unable to print this receipt.', 'error');
+    });
   }
 }

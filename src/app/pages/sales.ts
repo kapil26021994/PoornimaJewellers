@@ -8,6 +8,7 @@ import { SalesTrendChart } from '../components/sales-trend-chart';
 import { Sale } from '../models/jewellery.model';
 import { TablePagination } from '../components/table-pagination';
 import { paginateItems } from '../utils/table';
+import { printDocument } from '../utils/print-document';
 
 type SaleColumn = 'invoice' | 'customer' | 'items' | 'payment' | 'subtotal' | 'gst' | 'grandTotal';
 type SortDirection = 'asc' | 'desc';
@@ -559,55 +560,19 @@ export class Sales {
     if (sales.length === 0) return;
 
     const printRoot = document.getElementById('bulk-sales-print-root');
-    const invoiceCount = printRoot?.querySelectorAll('.bulk-invoice-page').length ?? 0;
-    if (!printRoot || invoiceCount !== sales.length) {
+    const invoicePages = printRoot
+      ? [...printRoot.querySelectorAll<HTMLElement>('.bulk-invoice-page')]
+      : [];
+    if (invoicePages.length !== sales.length) {
       this.service.showToast('Unable to prepare all invoices for printing. Please try again.', 'error');
       return;
-    }
-
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      this.service.showToast('Allow pop-ups to print the bulk invoices.', 'error');
-      return;
-    }
-
-    const printDocument = printWindow.document;
-    const base = printDocument.createElement('base');
-    base.href = document.baseURI;
-    printDocument.head.append(base);
-    printDocument.documentElement.setAttribute(
-      'data-theme',
-      document.documentElement.getAttribute('data-theme') ?? 'light'
-    );
-
-    for (const style of document.head.querySelectorAll('link[rel="stylesheet"], style')) {
-      const copy = style.cloneNode(true);
-      if (style instanceof HTMLLinkElement && copy instanceof HTMLLinkElement) copy.href = style.href;
-      printDocument.head.append(copy);
     }
 
     const period = this.exportPeriod() === 'month'
       ? `${this.months[Number(this.exportMonth()) - 1].label} ${this.exportYear()}`
       : String(this.exportYear());
-    printDocument.title = `Sales Invoices ${period}`;
-    printDocument.body.replaceChildren(printRoot.cloneNode(true));
-
-    const stylesheets = [...printDocument.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')];
-    const stylesLoaded = Promise.all(stylesheets.map(link => {
-      if (link.sheet) return Promise.resolve();
-      return new Promise<void>((resolve, reject) => {
-        link.addEventListener('load', () => resolve(), { once: true });
-        link.addEventListener('error', () => reject(new Error(`Failed to load print stylesheet: ${link.href}`)), { once: true });
-      });
-    }));
-
-    printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
-    void stylesLoaded.then(() => {
-      printWindow.focus();
-      printWindow.print();
-    }, () => {
-      printWindow.close();
-      this.service.showToast('Unable to load invoice print styles. Please try again.', 'error');
+    void printDocument(invoicePages, `Sales Invoices ${period}`).catch(error => {
+      this.service.showToast(error instanceof Error ? error.message : 'Unable to print the selected invoices.', 'error');
     });
   }
 

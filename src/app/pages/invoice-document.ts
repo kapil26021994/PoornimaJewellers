@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { JewelleryService } from '../services/jewellery.service';
 import { Sale } from '../models/jewellery.model';
+
+export type InvoiceTemplateId = 'classic' | 'royal' | 'modern' | 'minimal';
 
 @Component({
   selector: 'app-invoice-document',
@@ -9,30 +11,37 @@ import { Sale } from '../models/jewellery.model';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="invoice-print-area bg-white p-4 sm:p-7 shadow-xs border border-neutral-300 text-neutral-900 space-y-4">
-      <div class="text-center rounded-lg border-b-4 border-amber-500 bg-neutral-900 px-3 py-2.5 text-[10px]">
-        <div class="font-extrabold uppercase tracking-widest text-amber-300">
+    <div class="invoice-print-area bg-white p-4 sm:p-7 shadow-xs border border-neutral-300 text-neutral-900 space-y-4"
+      [attr.data-invoice-template]="template()">
+      <div class="invoice-title-band px-3 py-2.5 text-[10px]"
+        [style.backgroundColor]="titleStyle().backgroundColor"
+        [style.color]="titleStyle().color"
+        [style.borderBottom]="titleStyle().borderBottom"
+        [style.borderLeft]="titleStyle().borderLeft"
+        [style.borderRadius]="titleStyle().borderRadius"
+        [style.textAlign]="titleStyle().textAlign">
+        <div class="invoice-title-text font-extrabold uppercase tracking-widest">
           {{ sale().billType === 'GST' ? 'GST Invoice' : 'Estimate Bill' }}
         </div>
       </div>
 
-      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-[10px]">
-        <div class="min-w-0 font-semibold text-amber-900">GSTIN: {{ settings.gstin }}</div>
-        <div class="text-center min-w-0">
-          <h1 class="text-lg sm:text-2xl font-black uppercase tracking-[0.08em] text-amber-900 whitespace-nowrap">{{ settings.shopName }}</h1>
-          <div class="mx-auto mt-1 h-0.5 w-14 rounded-full bg-amber-500"></div>
+      <div class="invoice-brand-panel grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-[10px]">
+        <div class="invoice-brand-text order-2 min-w-0 break-all font-semibold text-amber-900 sm:order-none sm:break-normal">GSTIN: {{ settings.gstin }}</div>
+        <div class="order-1 col-span-2 min-w-0 text-center sm:order-none sm:col-span-1">
+          <h1 class="invoice-brand-text text-lg sm:text-2xl font-black uppercase tracking-[0.08em] text-amber-900 whitespace-nowrap">{{ settings.shopName }}</h1>
+          <div class="invoice-brand-line mx-auto mt-1 h-0.5 w-14 rounded-full bg-amber-500"></div>
           <p class="mt-1 text-[9px] sm:text-[11px] uppercase tracking-wider text-neutral-600">{{ settings.address }}</p>
         </div>
-        <div class="min-w-0 text-right font-semibold text-amber-900 whitespace-pre-line break-words">{{ settings.phone }}</div>
+        <div class="invoice-brand-text order-3 min-w-0 text-right font-semibold text-amber-900 whitespace-pre-line break-normal">{{ settings.phone }}</div>
       </div>
 
-      <div class="grid grid-cols-2 border-y border-neutral-400 divide-x divide-neutral-300 text-xs">
+      <div class="invoice-meta grid grid-cols-2 border-y border-neutral-400 divide-x divide-neutral-300 text-xs">
         <div class="px-3 py-2"><span class="font-bold">Bill No.:</span> {{ sale().invoiceNo }}</div>
         <div class="px-3 py-2 text-right"><span class="font-bold">Date:</span> {{ sale().date }}</div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 border-b border-neutral-300 text-xs">
-        <div class="py-3 sm:pr-4 sm:border-r border-neutral-300">
+      <div class="invoice-parties grid grid-cols-2 border-b border-neutral-300 text-xs">
+        <div class="invoice-party-customer min-w-0 border-r border-neutral-300 py-3 pr-2 sm:pr-4">
           <div class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">Customer Details</div>
           <div class="font-bold text-sm mt-1">{{ sale().customerName }}</div>
           <div class="text-neutral-600 mt-0.5">Ph: {{ sale().customerPhone }}</div>
@@ -40,7 +49,7 @@ import { Sale } from '../models/jewellery.model';
             <div class="text-neutral-600 mt-0.5">{{ sale().customerAddress }}</div>
           }
         </div>
-        <div class="py-3 sm:pl-4">
+        <div class="min-w-0 py-3 pl-2 sm:pl-4">
           <div class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">Payment Details</div>
           <div class="mt-1"><span class="font-semibold">Payment mode:</span> {{ sale().paymentMode }}</div>
           <div class="mt-0.5"><span class="font-semibold">Bill type:</span> {{ sale().billType === 'GST' ? 'Tax Invoice' : 'Estimate' }}</div>
@@ -48,9 +57,9 @@ import { Sale } from '../models/jewellery.model';
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-[10px] sm:text-[11px] min-w-[900px] border-collapse">
+      <table class="invoice-table w-full text-left text-[10px] sm:text-[11px] min-w-[900px] border-collapse">
           <thead>
-            <tr class="bg-neutral-100 text-neutral-700 uppercase tracking-wide">
+          <tr class="invoice-table-header bg-neutral-100 text-neutral-700 uppercase tracking-wide">
               <th class="border border-neutral-400 px-1.5 py-2 font-bold">Description</th>
               <th class="border border-neutral-400 px-1.5 py-2 font-bold">Purity</th>
               <th class="border border-neutral-400 px-1.5 py-2 text-right font-bold whitespace-nowrap">Gross Wt. (g)</th>
@@ -129,7 +138,7 @@ import { Sale } from '../models/jewellery.model';
               <span>₹0</span>
             </div>
           }
-          <div class="flex justify-between items-center border-t-2 border-neutral-800 pt-2 text-base font-extrabold">
+          <div class="invoice-total flex justify-between items-center border-t-2 border-neutral-800 pt-2 text-base font-extrabold">
             <span>Total Amount</span>
             <span class="tabular-nums">₹{{ sale().grandTotal | number:'1.0-0' }}</span>
           </div>
@@ -143,7 +152,7 @@ import { Sale } from '../models/jewellery.model';
         </div>
         <div class="text-right shrink-0">
           <div class="font-bold text-neutral-900">{{ settings.shopName }}</div>
-          <div class="mt-5 border-t border-neutral-400 pt-1">Authorized Signatory</div>
+          <div class="invoice-signature mt-5 border-t border-neutral-400 pt-1">Authorized Signatory</div>
         </div>
       </div>
     </div>
@@ -152,7 +161,48 @@ import { Sale } from '../models/jewellery.model';
 export class InvoiceDocument {
   private readonly service = inject(JewelleryService);
   readonly sale = input.required<Sale>();
+  readonly template = input<InvoiceTemplateId>('classic');
   readonly settings = this.service.settings();
+  readonly titleStyle = computed(() => {
+    switch (this.template()) {
+      case 'royal':
+        return {
+          backgroundColor: '#9f1239',
+          color: '#fde68a',
+          borderBottom: '4px solid #d4a84f',
+          borderLeft: '0',
+          borderRadius: '0.5rem',
+          textAlign: 'center'
+        };
+      case 'modern':
+        return {
+          backgroundColor: '#0f766e',
+          color: '#ffffff',
+          borderBottom: '0',
+          borderLeft: '6px solid #14b8a6',
+          borderRadius: '0.25rem',
+          textAlign: 'left'
+        };
+      case 'minimal':
+        return {
+          backgroundColor: '#ffffff',
+          color: '#171717',
+          borderBottom: '2px solid #171717',
+          borderLeft: '0',
+          borderRadius: '0',
+          textAlign: 'center'
+        };
+      default:
+        return {
+          backgroundColor: '#171717',
+          color: '#fcd34d',
+          borderBottom: '4px solid #f59e0b',
+          borderLeft: '0',
+          borderRadius: '0.5rem',
+          textAlign: 'center'
+        };
+    }
+  });
 
   totalPieces(): number {
     return this.sale().items.reduce((sum, item) => sum + item.quantity, 0);

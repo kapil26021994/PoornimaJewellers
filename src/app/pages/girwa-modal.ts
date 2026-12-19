@@ -142,13 +142,6 @@ import { GirwaItem, GirwaRecord, GirwaStatus, ItemCategory, MetalType } from '..
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    (click)="openBulkAddModal()"
-                    class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 text-amber-300 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer whitespace-nowrap">
-                    <span class="material-icons !text-[16px]">playlist_add</span>
-                    <span>Bulk Add (+ कई जोड़ें)</span>
-                  </button>
-                  <button
-                    type="button"
                     (click)="addPledgedItem()"
                     class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer whitespace-nowrap">
                     <span class="material-icons !text-[18px]">add</span>
