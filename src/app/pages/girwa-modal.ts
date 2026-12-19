@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, inject, input, OnDestroy, OnInit, output, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { JewelleryService } from '../services/jewellery.service';
@@ -11,61 +11,62 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
   imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="bg-white rounded-t-2xl sm:rounded-xl shadow-2xl max-w-4xl w-full max-h-[94dvh] flex flex-col overflow-hidden border border-neutral-300">
+      <div class="bg-white rounded-t-2xl sm:rounded-xl shadow-2xl max-w-6xl w-full max-h-[94dvh] flex flex-col overflow-hidden border border-neutral-300">
         <!-- Modal Header -->
         <div class="bg-neutral-900 text-white px-4 py-3 sm:px-6 sm:py-3.5 border-b border-neutral-800 flex items-center justify-between shrink-0">
           <div class="flex items-center space-x-2.5">
             <div class="w-8 h-8 rounded-lg bg-amber-500 text-neutral-950 flex items-center justify-center font-bold">
-              <span class="material-icons text-lg">account_balance_wallet</span>
+              <span class="material-icons !text-[18px]">account_balance_wallet</span>
             </div>
             <div>
               <h3 class="font-bold text-sm sm:text-base text-white">
-                {{ isEditMode() ? 'Edit Girwa Record (गिरवी विवरण बदलें)' : 'New Girwa Entry (नया गिरवी खाता)' }}
+                {{ previewMode() ? (isEditMode() ? 'Review Girwa Changes' : 'Review New Girwa Entry') : (isEditMode() ? 'Edit Girwa Record (गिरवी विवरण बदलें)' : 'New Girwa Entry (नया गिरवी खाता)') }}
               </h3>
               <p class="text-[11px] text-neutral-400">
-                Pawn pledge against gold & silver collateral (गिरवी आभूषण ऋण)
+                {{ previewMode() ? 'Verify the details before final save' : 'Pawn pledge against gold & silver collateral (गिरवी आभूषण ऋण)' }}
               </p>
             </div>
           </div>
           <button (click)="dismiss.emit()" type="button" class="w-7 h-7 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white flex items-center justify-center transition cursor-pointer">
-            <span class="material-icons text-base">close</span>
+            <span class="material-icons !text-[18px]">close</span>
           </button>
         </div>
 
+        <input #rearCaptureInput type="file" accept="image/*" capture="environment" class="hidden" (change)="onRecordImagesSelected($event)" />
+
         <!-- Form Body -->
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-neutral-800 text-xs">
-          <!-- SECTION 1: CUSTOMER & STORAGE DETAILS -->
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" (click)="closeItemDropdown()" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 text-neutral-800 text-xs">
+          <div [attr.inert]="previewMode() ? '' : null" [attr.aria-readonly]="previewMode()">
+          <!-- SECTION 1: CUSTOMER DETAILS -->
           <div class="bg-neutral-50 p-3.5 sm:p-4 rounded-xl border border-neutral-200 space-y-3">
             <div class="flex items-center justify-between">
               <h4 class="font-bold text-neutral-900 text-xs uppercase tracking-wide flex items-center">
-                <span class="material-icons text-amber-600 mr-1 text-sm">person</span>
-                1. Customer & Safe Locker Details (ग्राहक एवं लॉकर)
+                <span class="material-icons text-amber-600 mr-1 !text-[18px]">person</span>
+                1. Customer Details (ग्राहक विवरण)
               </h4>
-              <!-- Quick customer selection dropdown -->
-              @if (!isEditMode() && existingCustomers().length > 0) {
-                <div class="relative">
-                  <select
-                    [value]="form.controls.customerId.value ?? ''"
-                    (change)="onSelectExistingCustomer($event)"
-                    class="px-2 py-1 text-[11px] bg-white border border-neutral-300 rounded-md text-neutral-700 focus:border-amber-500 outline-none">
-                    <option value="">-- Choose Registered Customer --</option>
-                    @for (cust of existingCustomers(); track cust.id) {
-                      <option [value]="cust.id">{{ cust.name }} ({{ cust.phone }})</option>
-                    }
-                  </select>
-                </div>
-              }
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <div>
                 <span class="block font-semibold text-neutral-700 mb-1">Customer Name (ग्राहक नाम) *</span>
-                <input
-                  type="text"
-                  formControlName="customerName"
-                  (input)="clearCustomerLink()"
-                  placeholder="e.g. Ramesh Kumar"
-                  class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
+                @if (!isEditMode() && existingCustomers().length > 0) {
+                  <select
+                    [value]="form.controls.customerId.value ?? ''"
+                    (change)="onSelectExistingCustomer($event)"
+                    class="w-full px-2.5 py-1.5 bg-white border border-neutral-300 rounded text-neutral-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none">
+                    <option value="">-- Choose Registered Customer --</option>
+                    @for (cust of existingCustomers(); track cust.id) {
+                      <option [value]="cust.id">{{ cust.name }} ({{ cust.phone }})</option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    type="text"
+                    formControlName="customerName"
+                    (input)="clearCustomerLink()"
+                    placeholder="e.g. Ramesh Kumar"
+                    class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
+                }
               </div>
 
               <div>
@@ -87,22 +88,43 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                   class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
               </div>
 
-              <div>
-                <span class="block font-semibold text-neutral-700 mb-1">Locker / Box No. (सुरक्षित लॉकर नं.)</span>
-                <input
-                  type="text"
-                  formControlName="storageLockerNo"
-                  placeholder="e.g. LOCKER-B-14"
-                  class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
-              </div>
-
-              <div class="sm:col-span-2 md:col-span-4">
+              <div class="sm:col-span-2 md:col-span-3">
                 <span class="block font-semibold text-neutral-700 mb-1">Residential Address (पता)</span>
                 <input
                   type="text"
                   formControlName="customerAddress"
                   placeholder="e.g. Ward 4, Sarafa Bazar, Jaipur"
                   class="w-full px-2.5 py-1.5 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
+              </div>
+
+              <div class="sm:col-span-2 md:col-start-4 md:row-span-2 lg:-mt-[108px] h-[160px] flex min-w-0 flex-col justify-start gap-2 rounded-lg border border-neutral-200 bg-white p-2">
+                <input #recordImageInput type="file" accept="image/*" class="hidden" (change)="onRecordImagesSelected($event)" />
+                @if (form.controls.recordImages.value.length > 0) {
+                  <div class="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
+                    <img [src]="form.controls.recordImages.value[0]" alt="Girwa cover photo preview" class="h-full w-full object-cover" />
+                  </div>
+                } @else {
+                  <div class="aspect-[4/3] w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
+                    <img src="/images/p1.jpg" alt="Default jewellery photo" class="h-full w-full object-cover" />
+                  </div>
+                }
+                <div class="flex gap-2">
+                  @if (!previewMode()) {
+                    <button
+                      type="button"
+                      (click)="recordImageInput.click()"
+                      class="flex-1 rounded bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-900 hover:bg-amber-200">
+                      Upload Image
+                    </button>
+                  }
+                  
+                </div>
+                @if (recordImageProcessing() > 0) {
+                  <span class="text-[10px] text-neutral-500">Preparing {{ recordImageProcessing() }} photo(s)…</span>
+                }
+                @if (recordImageError()) {
+                  <p class="text-[10px] text-rose-600">{{ recordImageError() }}</p>
+                }
               </div>
             </div>
           </div>
@@ -112,155 +134,134 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
             <div class="flex items-center justify-between">
               <div>
                 <h4 class="font-bold text-neutral-900 text-xs uppercase tracking-wide flex items-center">
-                  <span class="material-icons text-amber-600 mr-1 text-sm">diamond</span>
+                  <span class="material-icons text-amber-600 mr-1 !text-[18px]">diamond</span>
                   2. Pledged Ornaments Collateral (गिरवी रखे आभूषण)
                 </h4>
-                <p class="text-[10px] text-neutral-500">Add gold/silver items pledged by the customer as collateral</p>
               </div>
-              <button
-                type="button"
-                (click)="addPledgedItem()"
-                class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer">
-                <span class="material-icons text-xs">add</span>
-                <span>Add Item (+ आभूषण जोड़ें)</span>
-              </button>
+              @if (!previewMode()) {
+                <button
+                  type="button"
+                  (click)="addPledgedItem()"
+                  class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-[11px] transition flex items-center space-x-1 cursor-pointer">
+                  <span class="material-icons !text-[18px]">add</span>
+                  <span>Add Item (+ आभूषण जोड़ें)</span>
+                </button>
+              }
             </div>
 
             <!-- Items FormArray -->
-            <div class="space-y-3" formArrayName="items">
-              @for (itemCtrl of itemsArray.controls; track $index) {
-                <div [formGroupName]="$index" class="p-3 bg-white rounded-lg border border-neutral-300 space-y-2 relative">
-                  <div class="flex items-center justify-between border-b border-neutral-200 pb-1.5">
-                    <span class="font-bold text-neutral-800 text-[11px] flex items-center">
-                      <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-800 text-[10px] flex items-center justify-center mr-1 font-bold">
-                        {{ $index + 1 }}
-                      </span>
-                      Ornament #{{ $index + 1 }}
-                    </span>
-                    @if (itemsArray.length > 1) {
-                      <button
-                        type="button"
-                        (click)="removePledgedItem($index)"
-                        class="text-rose-600 hover:text-rose-700 flex items-center text-[10px] font-semibold cursor-pointer">
-                        <span class="material-icons text-xs mr-0.5">delete</span> Remove
-                      </button>
-                    }
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-                    <!-- Item Name with datalist suggestions -->
-                    <div class="col-span-2 relative">
-                      <span class="block text-[11px] font-semibold text-neutral-700 mb-0.5">Item Name (आभूषण) *</span>
-                      <input
-                        type="text"
-                        formControlName="itemName"
-                        placeholder="e.g. Gold Haar, Payal..."
-                        (input)="filterSuggestions($index, $event)"
-                        (focus)="openSuggestions($index)"
-                        class="w-full px-2 py-1 rounded border border-neutral-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none text-xs" />
-                      
-                      @if (activeItemSuggestIndex() === $index && filteredItemList().length > 0) {
-                        <div class="absolute z-20 left-0 right-0 top-full mt-0.5 bg-white border border-neutral-300 rounded shadow-lg max-h-40 overflow-y-auto">
-                          @for (opt of filteredItemList(); track opt) {
-                            <button
-                              type="button"
-                              (click)="selectSuggestedItem($index, opt)"
-                              class="w-full text-left px-2.5 py-1 text-[11px] hover:bg-amber-50 text-neutral-800 cursor-pointer border-b border-neutral-100 last:border-0">
-                              {{ opt }}
-                            </button>
-                          }
-                        </div>
-                      }
-                    </div>
-
-                    <!-- Metal Type -->
-                    <div>
-                      <span class="block text-[11px] font-semibold text-neutral-700 mb-0.5">Metal Type *</span>
-                      <select
-                        formControlName="metalType"
-                        (change)="onMetalTypeChange($index)"
-                        class="w-full px-1.5 py-1 rounded border border-neutral-300 focus:border-amber-500 outline-none bg-white text-xs">
-                        <option value="22K Gold">22K Gold</option>
-                        <option value="24K Gold">24K Gold</option>
-                        <option value="18K Gold">18K Gold</option>
-                        <option value="14K Gold">14K Gold</option>
-                        <option value="925 Silver">925 Silver</option>
-                        <option value="Pure Silver">Pure Silver</option>
-                        <option value="Platinum">Platinum</option>
-                        <option value="Brass/Alloy">Brass / Alloy</option>
-                      </select>
-                    </div>
-
-                    <!-- Purity -->
-                    <div>
-                      <span class="block text-[11px] font-semibold text-neutral-700 mb-0.5">Purity (शुद्धता)</span>
-                      <input
-                        type="text"
-                        formControlName="purity"
-                        placeholder="e.g. 916 / 22K"
-                        class="w-full px-2 py-1 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs" />
-                    </div>
-
-                    <!-- Gross Weight -->
-                    <div>
-                      <span class="block text-[11px] font-semibold text-neutral-700 mb-0.5">Gross Wt (g) *</span>
-                      <input
-                        type="number"
-                        step="0.001"
-                        min="0"
-                        formControlName="grossWeight"
-                        (input)="onWeightInput($index)"
-                        placeholder="0.000"
-                        class="w-full px-2 py-1 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs" />
-                    </div>
-
-                    <!-- Net Weight -->
-                    <div>
-                      <span class="block text-[11px] font-semibold text-neutral-700 mb-0.5">Net Wt (g) *</span>
-                      <input
-                        type="number"
-                        step="0.001"
-                        min="0"
-                        formControlName="netWeight"
-                        (input)="calculateItemValuation($index)"
-                        placeholder="0.000"
-                        class="w-full px-2 py-1 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs font-bold text-amber-900" />
-                    </div>
-
-                    <!-- Estimated Valuation Amount -->
-                    <div class="col-span-2">
-                      <div class="flex items-center justify-between mb-0.5">
-                        <span class="text-[11px] font-semibold text-neutral-700">Valuation (अनुमानित मूल्य ₹) *</span>
+            <div class="max-h-64 overflow-auto rounded-lg border border-neutral-200" formArrayName="items">
+              <table class="w-full min-w-[900px] text-left text-xs">
+                <thead class="sticky top-0 z-10 bg-white text-[10px] font-semibold text-neutral-600">
+                  <tr>
+                    <th scope="col" class="w-10 px-2 py-1.5">#</th>
+                    <th scope="col" class="min-w-40 px-1.5 py-1.5">Item Name *</th>
+                    <th scope="col" class="min-w-32 px-1.5 py-1.5">Metal Type *</th>
+                    <th scope="col" class="min-w-28 px-1.5 py-1.5">Purity</th>
+                    <th scope="col" class="min-w-28 px-1.5 py-1.5">Gross Wt (g) *</th>
+                    <th scope="col" class="min-w-28 px-1.5 py-1.5">Net Wt (g) *</th>
+                    <th scope="col" class="min-w-36 px-1.5 py-1.5">Valuation (₹)</th>
+                    <th scope="col" class="w-16 px-2 py-1.5"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100 bg-white">
+                  @for (itemCtrl of itemsArray.controls; track itemCtrl) {
+                    <tr [formGroupName]="$index" class="hover:bg-amber-50/30">
+                      <td class="px-2 py-1.5 font-semibold text-neutral-600">{{ $index + 1 }}</td>
+                      <td
+                        class="relative px-1.5 py-1.5"
+                        [class.z-20]="activeItemDropdownIndex() === $index">
                         <button
                           type="button"
-                          (click)="calculateItemValuation($index)"
-                          class="text-[10px] text-amber-700 hover:text-amber-800 underline font-semibold cursor-pointer">
-                          Auto-Calc
+                          (click)="$event.stopPropagation(); toggleItemDropdown($index, $event)"
+                          [attr.aria-expanded]="activeItemDropdownIndex() === $index"
+                          [attr.aria-label]="'Select item for ornament ' + ($index + 1)"
+                          class="flex h-8 w-full items-center justify-between rounded border border-neutral-300 bg-white px-2 text-left text-xs text-neutral-900 outline-none focus:border-amber-500">
+                          <span class="truncate">{{ itemCtrl.get('itemName')?.value || 'Select item' }}</span>
+                          <span class="material-icons ml-1 !text-[16px]">arrow_drop_down</span>
                         </button>
-                      </div>
-                      <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none text-neutral-400 font-bold text-xs">₹</span>
+                        @if (activeItemDropdownIndex() === $index) {
+                          @if (itemDropdownPosition(); as position) {
+                            <div
+                              class="fixed z-[60] max-h-28 overflow-y-auto rounded border border-neutral-300 bg-white shadow-lg"
+                              [style.top.px]="position.top"
+                              [style.left.px]="position.left"
+                              [style.width.px]="position.width">
+                              @for (itemName of popularJewelleryItems; track itemName) {
+                                <button
+                                  type="button"
+                                  (pointerdown)="$event.preventDefault(); $event.stopPropagation(); selectPledgedItem(itemCtrl, itemName)"
+                                  class="block w-full cursor-pointer border-b border-neutral-100 px-2.5 py-1.5 text-left text-xs text-neutral-800 last:border-0 hover:bg-amber-50">
+                                  {{ itemName }}
+                                </button>
+                              }
+                            </div>
+                          }
+                        }
+                      </td>
+                      <td class="px-1.5 py-1.5">
+                        <select
+                          formControlName="metalType"
+                          (change)="onMetalTypeChange($index)"
+                          class="h-8 w-full rounded border border-neutral-300 bg-white px-1.5 text-xs outline-none focus:border-amber-500">
+                          <option value="22K Gold">22K Gold</option>
+                          <option value="24K Gold">24K Gold</option>
+                          <option value="18K Gold">18K Gold</option>
+                          <option value="14K Gold">14K Gold</option>
+                          <option value="925 Silver">925 Silver</option>
+                          <option value="Pure Silver">Pure Silver</option>
+                        </select>
+                      </td>
+                      <td class="px-1.5 py-1.5">
+                        <input
+                          type="text"
+                          formControlName="purity"
+                          placeholder="916 / 22K"
+                          class="h-8 w-full rounded border border-neutral-300 px-2 text-xs outline-none focus:border-amber-500" />
+                      </td>
+                      <td class="px-1.5 py-1.5">
+                        <input
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          formControlName="grossWeight"
+                          (input)="onWeightInput($index)"
+                          placeholder="0.000"
+                          class="h-8 w-full rounded border border-neutral-300 px-2 text-xs outline-none focus:border-amber-500" />
+                      </td>
+                      <td class="px-1.5 py-1.5">
+                        <input
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          formControlName="netWeight"
+                          (input)="calculateItemValuation($index)"
+                          placeholder="0.000"
+                          class="h-8 w-full rounded border border-neutral-300 px-2 text-xs font-bold text-amber-900 outline-none focus:border-amber-500" />
+                      </td>
+                      <td class="px-1.5 py-1.5">
                         <input
                           type="number"
                           min="0"
                           formControlName="valuationAmount"
-                          placeholder="e.g. 120000"
-                          class="w-full pl-5 pr-2 py-1 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs font-bold text-neutral-900" />
-                      </div>
-                    </div>
-
-                    <!-- Description / Condition -->
-                    <div class="col-span-2 sm:col-span-3 md:col-span-4">
-                      <span class="block text-[11px] font-semibold text-neutral-700 mb-0.5">Condition & Hallmark remarks</span>
-                      <input
-                        type="text"
-                        formControlName="itemDescription"
-                        placeholder="e.g. HUID Hallmarked, minimal stones, good condition"
-                        class="w-full px-2 py-1 rounded border border-neutral-300 focus:border-amber-500 outline-none text-xs" />
-                    </div>
-                  </div>
-                </div>
-              }
+                          placeholder="0"
+                          class="h-8 w-full rounded border border-neutral-300 px-2 text-xs font-bold text-amber-900 outline-none focus:border-amber-500" />
+                      </td>
+                      <td class="px-2 py-1.5 text-right">
+                        @if (itemsArray.length > 1 && !previewMode()) {
+                          <button
+                            type="button"
+                            (click)="removePledgedItem($index)"
+                            [attr.aria-label]="'Remove ornament ' + ($index + 1)"
+                            class="inline-flex cursor-pointer items-center text-rose-600 hover:text-rose-700">
+                            <span class="material-icons !text-[18px]">delete</span>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
 
             <!-- Total Collateral Summary Banner -->
@@ -287,7 +288,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
           <!-- SECTION 3: LOAN TERMS & FINANCIALS -->
           <div class="bg-neutral-50 p-3.5 sm:p-4 rounded-xl border border-neutral-200 space-y-3">
             <h4 class="font-bold text-neutral-900 text-xs uppercase tracking-wide flex items-center">
-              <span class="material-icons text-amber-600 mr-1 text-sm">currency_rupee</span>
+              <span class="material-icons text-amber-600 mr-1 !text-[18px]">currency_rupee</span>
               3. Loan & Monthly Interest Terms (ऋण राशि एवं मासिक ब्याज)
             </h4>
 
@@ -353,7 +354,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
                 <input
                   type="text"
                   formControlName="notes"
-                  placeholder="e.g. Interest payable on 10th of every month. Collateral stored in safe box #14."
+                  placeholder="e.g. Interest payable on 10th of every month."
                   class="w-full px-2.5 py-1.5 rounded border border-neutral-300 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
               </div>
             </div>
@@ -361,7 +362,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
             <!-- Live Monthly Interest Calculation Box -->
             <div class="p-3 bg-neutral-900 text-white rounded-lg flex items-center justify-between text-xs">
               <div class="flex items-center space-x-2">
-                <span class="material-icons text-amber-400 text-base">calculate</span>
+                <span class="material-icons text-amber-400 !text-[18px]">calculate</span>
                 <span>Expected Monthly Interest (मासिक ब्याज कमाई):</span>
               </div>
               <div class="font-extrabold text-amber-300 text-sm">
@@ -370,6 +371,7 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
             </div>
           </div>
 
+          </div>
           <!-- Action Footer Buttons -->
           <div class="pt-2 flex items-center justify-end space-x-3">
             <button
@@ -378,21 +380,108 @@ import { GirwaItem, GirwaRecord, GirwaStatus, MetalType } from '../models/jewell
               class="px-4 py-2 rounded-lg border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition cursor-pointer">
               Cancel
             </button>
-            <button
-              type="submit"
-              [disabled]="form.invalid"
-              class="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer shadow-md shadow-amber-600/20 disabled:opacity-50">
-              <span class="material-icons text-sm">check_circle</span>
-              <span>{{ isEditMode() ? 'Update Girwa Record' : 'Create Girwa & Generate Parcha' }}</span>
-            </button>
+            @if (!previewMode()) {
+              <button
+                type="submit"
+                [disabled]="form.invalid || recordImageProcessing() > 0"
+                class="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer shadow-md shadow-amber-600/20 disabled:opacity-50">
+                <span class="material-icons !text-[18px]">check_circle</span>
+                <span>Review Before Save</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="previewMode.set(false)"
+                class="rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100">
+                Back to Edit
+              </button>
+              <button
+                type="button"
+                (click)="saveGirwaRecord()"
+                [disabled]="recordImageProcessing() > 0"
+                class="flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50">
+                <span class="material-icons !text-[18px]">check_circle</span>
+                <span>{{ isEditMode() ? 'Confirm Update' : 'Confirm & Save' }}</span>
+              </button>
+            }
           </div>
         </form>
       </div>
     </div>
+    @if (cameraOpen()) {
+      <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
+        <div class="w-full max-w-xl overflow-hidden rounded-xl bg-white shadow-2xl">
+          <div class="flex items-center justify-between bg-neutral-900 px-4 py-3 text-white">
+            <h4 class="text-sm font-bold">Take Girwa Photo</h4>
+            <button type="button" (click)="closeCamera()" aria-label="Close camera" class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-700 hover:bg-neutral-600">
+              <span class="material-icons !text-[18px]">close</span>
+            </button>
+          </div>
+          <div class="relative aspect-video bg-black">
+            <video #cameraVideo autoplay muted playsinline class="h-full w-full object-contain"></video>
+            @if (cameraError()) {
+              <div class="absolute inset-0 flex items-center justify-center bg-neutral-950/90 p-6 text-center text-sm text-white">
+                {{ cameraError() }}
+              </div>
+            } @else if (!cameraReady()) {
+              <div class="absolute inset-0 flex items-center justify-center bg-neutral-950/70 text-sm text-white">
+                Starting camera…
+              </div>
+            }
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3">
+            @if (availableCameras().length > 1) {
+              <select
+                [value]="cameraDeviceId()"
+                (change)="selectCameraDevice($event)"
+                aria-label="Select camera"
+                class="max-w-full rounded border border-neutral-300 bg-white px-2 py-2 text-xs text-neutral-700">
+                @for (camera of availableCameras(); track camera.deviceId; let idx = $index) {
+                  <option [value]="camera.deviceId">{{ camera.label || 'Camera ' + (idx + 1) }}</option>
+                }
+              </select>
+            }
+            <div class="flex gap-1">
+            <button
+                type="button"
+                (click)="selectCamera('user')"
+                [disabled]="!cameraReady()"
+                [attr.aria-pressed]="cameraFacingMode() === 'user'"
+                [class]="cameraFacingMode() === 'user' ? 'rounded bg-amber-500 px-3 py-2 text-xs font-bold text-neutral-950' : 'rounded bg-neutral-100 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-200 disabled:opacity-50'">
+                Front
+              </button>
+              <button
+                type="button"
+                (click)="selectCamera('environment', rearCaptureInput)"
+                [disabled]="!cameraReady()"
+                [attr.aria-pressed]="cameraFacingMode() === 'environment'"
+                [class]="cameraFacingMode() === 'environment' ? 'rounded bg-amber-500 px-3 py-2 text-xs font-bold text-neutral-950' : 'rounded bg-neutral-100 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-200 disabled:opacity-50'">
+                Rear
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" (click)="closeCamera()" class="rounded border border-neutral-300 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100">
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="captureCameraImage()"
+                [disabled]="!cameraReady()"
+                class="rounded bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50">
+                Capture Photo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   `
 })
-export class GirwaModal implements OnInit {
+export class GirwaModal implements OnInit, OnDestroy {
+  @ViewChild('cameraVideo') private cameraVideo?: ElementRef<HTMLVideoElement>;
+
   readonly service = inject(JewelleryService);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   readonly record = input<GirwaRecord | null>(null);
   readonly customerPreset = input<Pick<GirwaRecord, 'customerId' | 'customerName' | 'customerPhone' | 'customerAddress'> | null>(null);
   readonly dismiss = output<void>();
@@ -400,6 +489,9 @@ export class GirwaModal implements OnInit {
 
   readonly existingCustomers = computed(() => this.service.customers());
   readonly isEditMode = computed(() => !!this.record());
+  readonly previewMode = signal(false);
+  readonly activeItemDropdownIndex = signal<number | null>(null);
+  readonly itemDropdownPosition = signal<{ top: number; left: number; width: number } | null>(null);
 
   readonly popularJewelleryItems = [
     'Payal', 'Pajeb', 'Kadi', 'Aawale', 'Bichiya', 'Chhalla', 'Jhanjar', 'Todi',
@@ -410,14 +502,16 @@ export class GirwaModal implements OnInit {
     'Gents Ring', 'Baby Kada', 'Baby Payal', 'Baby Bichiya', 'Dori Locket', 'Pendant'
   ];
 
-  readonly activeItemSuggestIndex = signal<number | null>(null);
-  readonly currentQuery = signal<string>('');
-
-  readonly filteredItemList = computed(() => {
-    const q = this.currentQuery().toLowerCase().trim();
-    if (!q) return this.popularJewelleryItems.slice(0, 15);
-    return this.popularJewelleryItems.filter(item => item.toLowerCase().includes(q));
-  });
+  readonly recordImageError = signal<string | null>(null);
+  readonly recordImageProcessing = signal<number>(0);
+  readonly cameraOpen = signal<boolean>(false);
+  readonly cameraReady = signal<boolean>(false);
+  readonly cameraError = signal<string | null>(null);
+  readonly cameraFacingMode = signal<'user' | 'environment'>('environment');
+  readonly availableCameras = signal<MediaDeviceInfo[]>([]);
+  readonly cameraDeviceId = signal<string>('');
+  private readonly temporaryImageUrls = new Set<string>();
+  private cameraStream: MediaStream | null = null;
 
   readonly form = new FormGroup({
     customerId: new FormControl<string | null>(null),
@@ -425,7 +519,7 @@ export class GirwaModal implements OnInit {
     customerPhone: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
     customerAddress: new FormControl<string>('', { nonNullable: true }),
     customerAadhaar: new FormControl<string>('', { nonNullable: true }),
-    storageLockerNo: new FormControl<string>('LOCKER-1', { nonNullable: true }),
+    recordImages: new FormControl<string[]>([], { nonNullable: true }),
     items: new FormArray<FormGroup>([]),
     loanAmount: new FormControl<number>(50000, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
     interestRateMonthly: new FormControl<number>(1.5, { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
@@ -448,7 +542,7 @@ export class GirwaModal implements OnInit {
         customerPhone: existing.customerPhone,
         customerAddress: existing.customerAddress || '',
         customerAadhaar: existing.customerAadhaar || '',
-        storageLockerNo: existing.storageLockerNo || '',
+        recordImages: existing.image ? [existing.image] : existing.images?.[0] ? [existing.images[0]] : [],
         loanAmount: existing.loanAmount,
         interestRateMonthly: existing.interestRateMonthly,
         startDate: existing.startDate,
@@ -460,6 +554,7 @@ export class GirwaModal implements OnInit {
       existing.items.forEach(item => {
         this.itemsArray.push(this.createItemFormGroup(item));
       });
+      if (this.itemsArray.length === 0) this.addPledgedItem();
     } else {
       const preset = this.customerPreset();
       if (preset) {
@@ -472,6 +567,13 @@ export class GirwaModal implements OnInit {
       }
       this.addPledgedItem();
     }
+  }
+
+  ngOnDestroy() {
+    this.cameraOpen.set(false);
+    this.stopCamera();
+    this.temporaryImageUrls.forEach(url => URL.revokeObjectURL(url));
+    this.temporaryImageUrls.clear();
   }
 
   createItemFormGroup(initial?: GirwaItem): FormGroup {
@@ -487,19 +589,51 @@ export class GirwaModal implements OnInit {
   }
 
   addPledgedItem() {
+    this.closeItemDropdown();
     this.itemsArray.push(this.createItemFormGroup());
+    this.changeDetectorRef.markForCheck();
   }
 
   removePledgedItem(index: number) {
     if (this.itemsArray.length > 1) {
+      this.closeItemDropdown();
       this.itemsArray.removeAt(index);
+      this.changeDetectorRef.markForCheck();
     }
+  }
+
+  toggleItemDropdown(index: number, event: Event) {
+    if (this.activeItemDropdownIndex() === index) {
+      this.closeItemDropdown();
+      return;
+    }
+
+    const trigger = event.currentTarget as HTMLElement;
+    const rect = trigger.getBoundingClientRect();
+    this.itemDropdownPosition.set({ top: rect.bottom, left: rect.left, width: rect.width });
+    this.activeItemDropdownIndex.set(index);
+  }
+
+  closeItemDropdown() {
+    this.activeItemDropdownIndex.set(null);
+    this.itemDropdownPosition.set(null);
+  }
+
+  selectPledgedItem(group: FormGroup, name: string) {
+    group.get('itemName')?.setValue(name);
+    this.closeItemDropdown();
   }
 
   onSelectExistingCustomer(event: Event) {
     const custId = (event.target as HTMLSelectElement).value;
     if (!custId) {
-      this.clearCustomerLink();
+      this.form.patchValue({
+        customerId: null,
+        customerName: '',
+        customerPhone: '',
+        customerAddress: '',
+        customerAadhaar: ''
+      });
       return;
     }
     const cust = this.service.customers().find(c => c.id === custId);
@@ -508,9 +642,213 @@ export class GirwaModal implements OnInit {
         customerId: cust.id,
         customerName: cust.name,
         customerPhone: cust.phone,
-        customerAddress: cust.address || ''
+        customerAddress: cust.address || '',
+        customerAadhaar: ''
       });
     }
+  }
+
+  async onRecordImagesSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.recordImageError.set(null);
+    if (!file.type.startsWith('image/')) {
+      this.recordImageError.set('Please select a valid image file.');
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    this.temporaryImageUrls.add(previewUrl);
+    this.releaseTemporaryImage(this.form.controls.recordImages.value[0] || '');
+    this.form.controls.recordImages.setValue([previewUrl]);
+    this.recordImageProcessing.update(count => count + 1);
+
+    const image = await this.readAndResizeImage(file);
+    if (this.form.controls.recordImages.value[0] === previewUrl) {
+      if (image) {
+        this.form.controls.recordImages.setValue([image]);
+      } else {
+        this.form.controls.recordImages.setValue([]);
+        this.recordImageError.set('Unable to read the selected image.');
+      }
+    }
+
+    this.releaseTemporaryImage(previewUrl);
+    this.recordImageProcessing.update(count => Math.max(0, count - 1));
+  }
+
+  private addRecordImage(image: string) {
+    this.releaseTemporaryImage(this.form.controls.recordImages.value[0] || '');
+    this.form.controls.recordImages.setValue([image]);
+    this.recordImageError.set(null);
+  }
+
+  async openCamera(deviceId?: string, exactFacingMode = false) {
+    this.cameraOpen.set(true);
+    this.cameraReady.set(false);
+    this.cameraError.set(null);
+    this.stopCamera();
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.cameraError.set('Camera access is unavailable. Use HTTPS or localhost and allow camera permission.');
+      return;
+    }
+
+    try {
+      const videoConstraints: MediaTrackConstraints = deviceId
+        ? { deviceId: { exact: deviceId } }
+        : exactFacingMode
+          ? { facingMode: { exact: this.cameraFacingMode() } }
+          : { facingMode: { ideal: this.cameraFacingMode() } };
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: videoConstraints,
+        audio: false
+      });
+      if (!this.cameraOpen()) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
+      this.cameraStream = stream;
+      this.cameraDeviceId.set(stream.getVideoTracks()[0]?.getSettings().deviceId || deviceId || '');
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      const video = this.cameraVideo?.nativeElement;
+      if (!video) throw new Error('Camera preview could not be initialized.');
+      video.srcObject = stream;
+      await video.play();
+      this.availableCameras.set(
+        (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'videoinput')
+      );
+      this.cameraReady.set(true);
+    } catch (error) {
+      this.stopCamera();
+      if (this.cameraOpen()) this.cameraError.set(this.getCameraErrorMessage(error));
+    }
+  }
+
+  async selectCamera(facingMode: 'user' | 'environment', rearCaptureInput?: HTMLInputElement) {
+    if (!this.cameraReady()) return;
+    const cameras = this.availableCameras();
+    if (facingMode === 'environment' && cameras.length <= 1 && rearCaptureInput) {
+      this.closeCamera();
+      rearCaptureInput.click();
+      return;
+    }
+
+    const currentDeviceId = this.cameraStream?.getVideoTracks()[0]?.getSettings().deviceId;
+    const currentCamera = cameras.find(camera => camera.deviceId === currentDeviceId);
+    const facingLabel = facingMode === 'user'
+      ? /front|user|integrated|built.?in|internal|facetime/i
+      : /back|rear|environment|world/i;
+    if (currentCamera && facingLabel.test(currentCamera.label)) {
+      this.cameraFacingMode.set(facingMode);
+      return;
+    }
+
+    const targetCamera = cameras.find(camera => camera.deviceId !== currentDeviceId && facingLabel.test(camera.label))
+      ?? (cameras.length > 1 ? cameras.find(camera => camera.deviceId !== currentDeviceId) : undefined);
+    this.cameraFacingMode.set(facingMode);
+    await this.openCamera(targetCamera?.deviceId, !targetCamera);
+  }
+
+  async selectCameraDevice(event: Event) {
+    const deviceId = (event.target as HTMLSelectElement).value;
+    if (!deviceId || deviceId === this.cameraDeviceId()) return;
+    await this.openCamera(deviceId);
+  }
+
+  captureCameraImage() {
+    const video = this.cameraVideo?.nativeElement;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      this.cameraError.set('Camera is still starting. Please wait and try again.');
+      return;
+    }
+
+    const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) {
+      this.cameraError.set('Unable to capture an image from the camera.');
+      return;
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    this.addRecordImage(canvas.toDataURL('image/jpeg', 0.82));
+    this.closeCamera();
+  }
+
+  closeCamera() {
+    this.cameraOpen.set(false);
+    this.cameraReady.set(false);
+    this.cameraError.set(null);
+    this.stopCamera();
+  }
+
+  private stopCamera() {
+    this.cameraStream?.getTracks().forEach(track => track.stop());
+    this.cameraStream = null;
+    const video = this.cameraVideo?.nativeElement;
+    if (video) video.srcObject = null;
+  }
+
+  private getCameraErrorMessage(error: unknown): string {
+    if (error instanceof DOMException) {
+      if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
+        return 'Camera permission was denied. Allow camera access in your browser settings and try again.';
+      }
+      if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+        return 'No camera was found on this device.';
+      }
+      if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+        return 'The camera is already in use by another application.';
+      }
+      if (error.name === 'OverconstrainedError') {
+        return 'The selected camera is unavailable. Try the other camera option.';
+      }
+    }
+    return error instanceof Error ? error.message : 'Unable to start the camera.';
+  }
+
+  private releaseTemporaryImage(url: string) {
+    if (this.temporaryImageUrls.delete(url)) URL.revokeObjectURL(url);
+  }
+
+  private readAndResizeImage(file: File): Promise<string | null> {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') {
+          resolve(null);
+          return;
+        }
+
+        const image = new Image();
+        image.onload = () => {
+          const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+          const width = Math.max(1, Math.round(image.width * scale));
+          const height = Math.max(1, Math.round(image.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext('2d');
+          if (!context) {
+            resolve(null);
+            return;
+          }
+          context.drawImage(image, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        image.onerror = () => resolve(null);
+        image.src = reader.result;
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
   }
 
   clearCustomerLink(): void {
@@ -539,8 +877,6 @@ export class GirwaModal implements OnInit {
     else if (metal === '925 Silver') defaultPurity = '92.5% Sterling';
     else if (metal === 'Pure Silver') defaultPurity = '999 Fine';
     else if (metal === 'Platinum') defaultPurity = '950 Platinum';
-    else if (metal === 'Brass/Alloy') defaultPurity = 'Alloy';
-
     group.patchValue({ purity: defaultPurity });
     this.calculateItemValuation(index);
   }
@@ -577,28 +913,6 @@ export class GirwaModal implements OnInit {
     group.patchValue({ valuationAmount: estimated });
   }
 
-  filterSuggestions(index: number, event: Event) {
-    const val = (event.target as HTMLInputElement).value;
-    this.currentQuery.set(val);
-    this.activeItemSuggestIndex.set(index);
-  }
-
-  openSuggestions(index: number) {
-    const group = this.itemsArray.at(index);
-    if (!group) return;
-    const val = group.get('itemName')?.value || '';
-    this.currentQuery.set(val);
-    this.activeItemSuggestIndex.set(index);
-  }
-
-  selectSuggestedItem(index: number, name: string) {
-    const group = this.itemsArray.at(index);
-    if (group) {
-      group.patchValue({ itemName: name });
-    }
-    this.activeItemSuggestIndex.set(null);
-  }
-
   computedTotalGrossWeight(): number {
     return this.itemsArray.controls.reduce((sum, c) => sum + Number(c.get('grossWeight')?.value || 0), 0);
   }
@@ -622,7 +936,15 @@ export class GirwaModal implements OnInit {
   }
 
   onSubmit() {
-    if (this.form.invalid) return;
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.recordImageProcessing() > 0) return;
+
+    this.closeItemDropdown();
+    this.previewMode.set(true);
+  }
+
+  saveGirwaRecord() {
+    if (this.form.invalid || this.recordImageProcessing() > 0) return;
 
     const val = this.form.getRawValue();
     const items: GirwaItem[] = this.itemsArray.controls.map(c => ({
@@ -647,7 +969,8 @@ export class GirwaModal implements OnInit {
         customerPhone: val.customerPhone,
         customerAddress: val.customerAddress || undefined,
         customerAadhaar: val.customerAadhaar || undefined,
-        storageLockerNo: val.storageLockerNo || undefined,
+        image: val.recordImages[0] || undefined,
+        images: val.recordImages.length ? val.recordImages : undefined,
         items,
         totalGrossWeight: totalGross,
         totalNetWeight: totalNet,
@@ -667,7 +990,8 @@ export class GirwaModal implements OnInit {
         customerPhone: val.customerPhone,
         customerAddress: val.customerAddress || undefined,
         customerAadhaar: val.customerAadhaar || undefined,
-        storageLockerNo: val.storageLockerNo || undefined,
+        image: val.recordImages[0] || undefined,
+        images: val.recordImages.length ? val.recordImages : undefined,
         items,
         totalGrossWeight: totalGross,
         totalNetWeight: totalNet,

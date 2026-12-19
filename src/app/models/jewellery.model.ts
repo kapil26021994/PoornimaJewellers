@@ -166,6 +166,8 @@ export interface GirwaRecord {
   customerPhone: string;
   customerAddress?: string;
   customerAadhaar?: string;
+  image?: string;
+  images?: string[];
   items: GirwaItem[];
   totalGrossWeight: number;
   totalNetWeight: number;

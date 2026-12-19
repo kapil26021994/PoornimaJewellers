@@ -73,6 +73,9 @@ import { GirwaRecord } from '../models/jewellery.model';
                 @if (record().customerAadhaar) {
                   <div class="text-[11px] text-neutral-600"><span class="font-bold">ID/Aadhaar:</span> {{ record().customerAadhaar }}</div>
                 }
+                @if (record().image) {
+                  <img [src]="record().image" alt="Girwa collateral" class="ml-auto mt-2 h-20 w-20 rounded border border-neutral-200 object-cover" />
+                }
                 <div class="text-[11px] text-neutral-600 mt-1">
                   <span class="font-bold">Status:</span> 
                   <span [class]="record().status === 'Active' ? 'text-amber-800 font-bold' : (record().status === 'Released' ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold')">
